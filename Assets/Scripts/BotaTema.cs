@@ -75,4 +75,6 @@ public class BotaTema : ScriptableObject
     public bool brenda = false;
     [Tooltip("Arta udhëton me vagon mbi shina: anohu (A/D) dhe ulu (S), pa kërcime.")]
     public bool vagon = false;
+    [Tooltip("Festa e dimrit: borë mbi bordura, fenerë me fjongo, girlanda me llamba, dhurata, karamele dhe pisha me borë.")]
+    public bool dimer = false;
 }

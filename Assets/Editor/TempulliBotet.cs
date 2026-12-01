@@ -11,13 +11,13 @@ using UnityEngine;
 public static class TempulliBotet
 {
     const string Dosja = "Assets/Botet";
-    static readonly string[] Skenat = { "Bota_Nata", "Bota_Akulli", "Bota_Vullkani", "Bota_Varri" };
+    static readonly string[] Skenat = { "Bota_Nata", "Bota_Akulli", "Bota_Vullkani", "Bota_Varri", "Bota_Dimri" };
 
     // Si Game.unity te TempulliSetup: nëse mungon ndonjë botë (p.sh. pas klonimit nga GitHub), ndërtohen vetë
     // një herë kur Unity hapet ose kompilon. Pa to, Udhetimi.ZgjidhTjetren() kthen -1 dhe portali nuk del fare.
     static TempulliBotet()
     {
-        if (SessionState.GetBool("Tempulli_BotetAuto_Varri", false)) return;
+        if (SessionState.GetBool("Tempulli_BotetAuto_Dimri", false)) return;
         foreach (var s in Skenat)
             if (!System.IO.File.Exists("Assets/Scenes/" + s + ".unity"))
             {
@@ -36,7 +36,7 @@ public static class TempulliBotet
             return;
         }
         if (EditorApplication.isCompiling || EditorApplication.isUpdating) { EditorApplication.delayCall += PritDheNderto; return; }
-        SessionState.SetBool("Tempulli_BotetAuto_Varri", true);   // vetëm një herë për seancë, edhe nëse anulohet
+        SessionState.SetBool("Tempulli_BotetAuto_Dimri", true);   // vetëm një herë për seancë, edhe nëse anulohet
         Debug.Log("Tempulli: mungojnë botët e portaleve, po ndërtohen vetë (Tempulli > Ndërto botët)...");
         Nderto(true);   // vetëm ato që mungojnë
     }
@@ -64,6 +64,7 @@ public static class TempulliBotet
             ("Bota_Akulli", "Tema_Akulli", Akulli),
             ("Bota_Vullkani", "Tema_Vullkani", Vullkani),
             ("Bota_Varri", "Tema_Varri", Varri),
+            ("Bota_Dimri", "Tema_Dimri", Dimri),
         };
         try
         {
@@ -132,6 +133,27 @@ public static class TempulliBotet
         t.uji = LlojiUjit.Akull; t.ujiNgjyra = new Color(0.7f, 0.88f, 1f);
         t.grimcat = LlojiGrimcave.Bore; t.grimcatNgjyra = new Color(1f, 1f, 1f, 0.9f); t.grimcatSasia = 260f;
         t.pishtarCdo = 3; t.pishtarDrita = 0.8f;
+    }
+
+    // 6. Festa e dimrit: natë blu me hënë të madhe, borë që bie, shteg me borë anash, fenerë me fjongo, girlanda, dhurata
+    static void Dimri(BotaTema t)
+    {
+        t.emri = "Festa e dimrit";
+        t.dimer = true;
+        t.pengesaTheks = new Color(2.4f, 1.75f, 0.85f);   // shiritat e artë: pengesat shihen mirë natën
+        t.mjegulla = new Color(0.2f, 0.25f, 0.46f); t.mjegullaFillim = 55f; t.mjegullaFund = 250f;
+        t.ambientQielli = new Color(0.46f, 0.54f, 0.9f); t.ambientMesi = new Color(0.36f, 0.4f, 0.66f); t.ambientToka = new Color(0.17f, 0.18f, 0.3f);
+        t.qielliNgjyra = new Color(0.14f, 0.13f, 0.42f); t.qielliToka = new Color(0.38f, 0.5f, 0.78f);
+        t.qielliEkspozimi = 0.55f; t.atmosfera = 0.7f; t.madhesiaDiellit = 0.11f;   // "dielli" = hëna e madhe
+        t.dielliKendi = new Vector3(28f, 190f, 0f); t.dielliNgjyra = new Color(0.72f, 0.82f, 1f); t.dielliFuqia = 1.05f;
+        t.hijet = 0.75f; t.shkelqimLente = false;
+        t.bloom = 0.75f; t.bloomPragu = 0.95f; t.vinjeta = 0.3f; t.temperatura = -12f; t.kontrasti = 16f; t.ngopja = 14f;
+        t.ekspozimi = 0.35f; t.filtri = new Color(0.93f, 0.96f, 1.08f);
+        t.guri = new Color(0.9f, 0.9f, 1.02f); t.guriZbardhje = 0.1f; t.guriShkelqim = new Color(0.04f, 0.05f, 0.09f);
+        t.bimet = new Color(0.62f, 0.82f, 0.78f); t.ret = new Color(0.62f, 0.74f, 1.08f);
+        t.uji = LlojiUjit.Akull; t.ujiNgjyra = new Color(0.62f, 0.8f, 1f);
+        t.grimcat = LlojiGrimcave.Bore; t.grimcatNgjyra = new Color(1f, 1f, 1f, 0.95f); t.grimcatSasia = 200f;
+        t.pishtarCdo = 2; t.pishtarDrita = 1.25f;
     }
 
     // 5. Varri i faraonit: nën tokë, mure me hieroglife, pishtarë dhe ar; Arta udhëton me vagon mbi shina

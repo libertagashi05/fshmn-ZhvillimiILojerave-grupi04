@@ -91,7 +91,7 @@ public class BotaAplikuesi : MonoBehaviour
                 s.theks = m;
             }
         }
-        s.teposhte = tema.teposhteAkulli; s.brenda = tema.brenda; s.vagon = tema.vagon;
+        s.teposhte = tema.teposhteAkulli; s.brenda = tema.brenda; s.vagon = tema.vagon; s.dimer = tema.dimer;
     }
 
     // kopje e materialit me ngjyrë të re; alfa ruhet (te guri me myshk alfa = sasia e myshkut)
@@ -176,7 +176,7 @@ public class BotaAplikuesi : MonoBehaviour
         main.loop = true; main.prewarm = true; main.playOnAwake = false;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
         main.startColor = tema.grimcatNgjyra;
-        var em = ps.emission; em.rateOverTime = tema.grimcatSasia;
+        var em = ps.emission; em.rateOverTime = tema.grimcatSasia * Cilesia.Grimcat;   // grafika e ulët: më pak grimca
         var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Box;
         var noise = ps.noise; noise.enabled = true;
         var vel = ps.velocityOverLifetime;
@@ -192,7 +192,7 @@ public class BotaAplikuesi : MonoBehaviour
                 main.startLifetime = new ParticleSystem.MinMaxCurve(4f, 7f);
                 main.startSpeed = new ParticleSystem.MinMaxCurve(0.1f, 0.5f);
                 main.startSize = new ParticleSystem.MinMaxCurve(0.07f, 0.14f);
-                main.maxParticles = 500;
+                main.maxParticles = Mathf.RoundToInt(500 * Cilesia.Grimcat);
                 sh.scale = new Vector3(26f, 6f, 46f); sh.position = new Vector3(0, 2.5f, 16f);
                 noise.strength = 0.9f; noise.frequency = 0.4f; noise.scrollSpeed = 0.3f;
                 gr.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
@@ -205,7 +205,7 @@ public class BotaAplikuesi : MonoBehaviour
                 main.startSpeed = 0f;
                 main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.13f);
                 main.gravityModifier = 0.06f;
-                main.maxParticles = 3000;
+                main.maxParticles = Mathf.RoundToInt(3000 * Cilesia.Grimcat);
                 sh.scale = new Vector3(34f, 1f, 50f); sh.position = new Vector3(0, 13f, 18f);
                 noise.strength = 0.6f; noise.frequency = 0.25f; noise.scrollSpeed = 0.2f;
                 break;
@@ -213,7 +213,7 @@ public class BotaAplikuesi : MonoBehaviour
                 main.startLifetime = new ParticleSystem.MinMaxCurve(3f, 5f);
                 main.startSpeed = 0f;
                 main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.12f);
-                main.maxParticles = 800;
+                main.maxParticles = Mathf.RoundToInt(800 * Cilesia.Grimcat);
                 sh.scale = new Vector3(34f, 2f, 50f); sh.position = new Vector3(0, -4f, 16f);
                 vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
                 vel.x = new ParticleSystem.MinMaxCurve(-0.4f, 0.4f);

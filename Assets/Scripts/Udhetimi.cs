@@ -18,6 +18,7 @@ public static class Udhetimi
         new Bota { emri = "Mali i akullit",   skena = "Bota_Akulli",   ngjyra = new Color(0.35f, 0.85f, 1f) },
         new Bota { emri = "Vullkani",         skena = "Bota_Vullkani", ngjyra = new Color(1f, 0.45f, 0.1f) },
         new Bota { emri = "Varri i faraonit", skena = "Bota_Varri",    ngjyra = new Color(0.3f, 1f, 0.45f) },
+        new Bota { emri = "Festa e dimrit",   skena = "Bota_Dimri",    ngjyra = new Color(0.75f, 0.92f, 1f) },
     };
 
     public static bool NeUdhetim;       // skena u ngarkua nga një portal: loja vazhdon menjëherë (pa menu)
@@ -25,6 +26,7 @@ public static class Udhetimi
     public static int Monedhat;
     public static float Shpejtesia;
     public static int Portale;          // sa portale janë kaluar në këtë vrap
+    public static float MbushjaFuqise;  // matësi i fuqisë (MatesiFuqise) kalon bashkë me Artën nëpër portale
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void Fillimi() => Reset();
@@ -36,6 +38,7 @@ public static class Udhetimi
         Monedhat = 0;
         Shpejtesia = 0f;
         Portale = 0;
+        MbushjaFuqise = 0f;
     }
 
     public static int BotaAktuale
@@ -55,6 +58,9 @@ public static class Udhetimi
     public static int ZgjidhTjetren()
     {
         int cur = BotaAktuale, n = 0;
+        // sezoni i festave: portali i parë i vrapit të çon gjithmonë te festa e dimrit
+        int dimri = Botet.Length - 1;
+        if (Portale == 0 && cur != dimri && Ekziston(dimri)) return dimri;
         var mundesite = new int[Botet.Length];
         for (int i = 0; i < Botet.Length; i++) if (i != cur && Ekziston(i)) mundesite[n++] = i;
         return n == 0 ? -1 : mundesite[Random.Range(0, n)];

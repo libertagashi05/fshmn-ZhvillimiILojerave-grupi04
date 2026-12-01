@@ -42,6 +42,10 @@ public class TempulliFpsMatesi : MonoBehaviour
     bool started;
     int skip;
     string beginInfo = "";
+    // ngecjet: për çdo frame > 25 ms, pjesët më të shtrenjta të atij frame-i
+    readonly StringBuilder ngecjet = new StringBuilder();
+    int ngecjeSa;
+    readonly List<(double v, string n)> top = new List<(double, string)>(64);
 
     void Begin()
     {
@@ -72,6 +76,38 @@ public class TempulliFpsMatesi : MonoBehaviour
         n.StartsWith("Update.") || n.StartsWith("FixedUpdate.") || n.StartsWith("PreLateUpdate.") || n.StartsWith("PostLateUpdate.") ||
         n.StartsWith("Gfx.") || n.Contains("WaitFor") || n.StartsWith("Editor") || n.StartsWith("Inl_") ||
         n.Contains("RenderPipeline") || n.Contains("RenderCamera");
+
+    // ---- matja në build (pa koston e Editor-it) ----
+    // TempulliIHumbur.exe -tempulli-mat [-skena Bota_Dimri] [-raport C:\...\raport.txt] [-pakufi]
+    // nis lojën me autopilot pa menu, mat, shkruan raportin dhe mbyll lojën.
+    static string raportiBuild;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void NisNgaKomanda()
+    {
+        if (Application.isEditor) return;
+        var args = System.Environment.GetCommandLineArgs();
+        if (System.Array.IndexOf(args, "-tempulli-mat") < 0) return;
+        string Arg(string emri) { int i = System.Array.IndexOf(args, emri); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
+        string skena = Arg("-skena") ?? "Game";
+        raportiBuild = Arg("-raport") ?? System.IO.Path.Combine(Application.persistentDataPath, "tempulli_fps_build.txt");
+        PlayerController.Autopilot = true;
+        GameManager.autoStart = true;
+        var go = new GameObject("TempulliFpsMatesi");
+        DontDestroyOnLoad(go);
+        var m = go.AddComponent<TempulliFpsMatesi>();
+        m.label = "BUILD " + (Debug.isDebugBuild ? "Development" : "Release") + " - " + skena;
+        m.uncapped = System.Array.IndexOf(args, "-pakufi") >= 0;
+        m.warmup = 5f;
+        UnityEngine.SceneManagement.SceneManager.LoadScene(skena);
+    }
+
+    void LateUpdate()
+    {
+        if (raportiBuild == null || !Done) return;
+        try { System.IO.File.AppendAllText(raportiBuild, Result + "\n"); } catch { }
+        raportiBuild = null;
+        Application.Quit();
+    }
 
     void Start()
     {
@@ -118,6 +154,21 @@ public class TempulliFpsMatesi : MonoBehaviour
             double v = timers[i].rec.LastValue * 1e-6;   // ns -> ms
             tSum[i] += v; if (v > tMax[i]) tMax[i] = v;
         }
+        float fm = Time.unscaledDeltaTime * 1000f;
+        if (fm > 25f && ngecjeSa < 80)
+        {
+            ngecjeSa++;
+            top.Clear();
+            for (int i = 0; i < timers.Count; i++)
+            {
+                double v = timers[i].rec.LastValue * 1e-6;
+                if (v >= 2.0 && v < 10000.0) top.Add((v, timers[i].name));
+            }
+            top.Sort((a, b) => b.v.CompareTo(a.v));
+            ngecjet.Append($"  t={t - warmup,5:0.0}s frame {fm,5:0} ms  GC {(gcAlloc.Valid ? gcAlloc.LastValue : 0) / 1024,5:0} KB :");
+            for (int k = 0; k < top.Count && k < 9; k++) ngecjet.Append($"  {top[k].n} {top[k].v:0.0}");
+            ngecjet.AppendLine();
+        }
     }
 
     void Finish()
@@ -147,6 +198,8 @@ public class TempulliFpsMatesi : MonoBehaviour
             if (tSum[i] / n < 0.01 && tMax[i] < 1) continue;
             sb.AppendLine($"  {timers[i].name,-55} {tSum[i] / n,7:0.00} | {tMax[i],7:0.00}");
         }
+        if (ngecjeSa > 0) { sb.AppendLine("ngecjet (frame > 25 ms) dhe pjesët më të shtrenjta të secilit (ms):"); sb.Append(ngecjet); }
+        sb.AppendLine($"skena {UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}, grafika {Cilesia.Emrat[Cilesia.Aktiv]}, GPU {SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsDeviceType})");
         var player = FindAnyObjectByType<PlayerController>();
         if (player != null) sb.AppendLine($"lojtari: distanca {player.Distance:0} m, i vdekur: {(player.IsDead ? "PO" : "JO")}");
         sb.AppendLine($"ekrani {Screen.width}x{Screen.height}, cilesia {QualitySettings.names[QualitySettings.GetQualityLevel()]}, targetFrameRate {Application.targetFrameRate}, vSync {QualitySettings.vSyncCount}");

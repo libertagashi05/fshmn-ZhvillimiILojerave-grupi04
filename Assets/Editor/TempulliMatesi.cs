@@ -12,6 +12,7 @@ public static class TempulliMatesi
 {
     const string RequestFile = "Temp/tempulli_fps.request";   // nëse ekziston pas kompilimit: nis matjen para/pas
     const string ReportFile = "Logs/tempulli_fps.txt";
+    const string RequestFileSkena = "Temp/tempulli_matja.request";
     static string phase = "";                                 // "", "single", "before", "after"
     static TempulliFpsMatesi current;
 
@@ -29,9 +30,50 @@ public static class TempulliMatesi
         if (EditorApplication.timeSinceStartup < nextCheck) return;
         nextCheck = EditorApplication.timeSinceStartup + 1.0;
         if (phase != "" || EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling) return;
-        if (!File.Exists(RequestFile)) return;
-        string req = File.ReadAllText(RequestFile).Trim();
-        File.Delete(RequestFile);
+        // Temp/tempulli_matja.request: "skena:Game", "skena:Bota_Dimri"... (skedar i veçantë: kodi i vjetër s'e njeh)
+        string skedari = File.Exists(RequestFileSkena) ? RequestFileSkena : File.Exists(RequestFile) ? RequestFile : null;
+        if (skedari == null) return;
+        string req = File.ReadAllText(skedari).Trim();
+        File.Delete(skedari);
+        if (skedari == RequestFileSkena && !req.StartsWith("skena:") && req != "build" && req != "dx11") return;
+        // "dx11" -> Windows: DirectX 11 i pari, DX12 rezervë. U mat (Logs/tempulli_fps_raport.txt): me DX12 në RTX 4050 laptop
+        // loja priste 40-110 ms te "WaitForLastPresentation" disa herë në sekondë; me DX11 144 FPS të qëndrueshme.
+        if (req == "dx11")
+        {
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64,
+                new[] { UnityEngine.Rendering.GraphicsDeviceType.Direct3D11, UnityEngine.Rendering.GraphicsDeviceType.Direct3D12 });
+            AssetDatabase.SaveAssets();
+            File.WriteAllText("Logs/tempulli_build.txt", "dx11: " + string.Join(", ", PlayerSettings.GetGraphicsAPIs(BuildTarget.StandaloneWindows64)) + "\n");
+            return;
+        }
+        // "build" -> Development Build për Windows te Builds/Dev/ (rezultati te Logs/tempulli_build.txt)
+        if (req == "build")
+        {
+            var skenat = new System.Collections.Generic.List<string>();
+            foreach (var s in EditorBuildSettings.scenes) if (s.enabled) skenat.Add(s.path);
+            var opt = new BuildPlayerOptions
+            {
+                scenes = skenat.ToArray(),
+                locationPathName = "Builds/Dev/TempulliIHumbur.exe",
+                target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.Development
+            };
+            var r = BuildPipeline.BuildPlayer(opt);
+            File.WriteAllText("Logs/tempulli_build.txt", System.DateTime.Now + "  " + r.summary.result + "  " + r.summary.totalTime +
+                "  gabime " + r.summary.totalErrors + "  madhësia " + (r.summary.totalSize / (1024 * 1024)) + " MB\n");
+            return;
+        }
+        // "skena:Bota_Dimri" -> hap skenën (vetëm nëse skena aktuale s'ka ndryshime të paruajtura) dhe mat
+        if (req.StartsWith("skena:"))
+        {
+            string path = "Assets/Scenes/" + req.Substring(6).Trim() + ".unity";
+            var aktive = UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene();
+            if (aktive.isDirty) { File.WriteAllText(ReportFile, "ANULUAR: skena " + aktive.name + " ka ndryshime të paruajtura\n"); return; }
+            if (aktive.path != path) UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path);
+            Single();
+            return;
+        }
         if (req == "apply-single") { TempulliPerformanca.Apply(); Single(); }
         else if (req == "uncapped") { File.WriteAllText(ReportFile, System.DateTime.Now + "\n"); Start("uncapped"); }
         else if (req == "single") Single();

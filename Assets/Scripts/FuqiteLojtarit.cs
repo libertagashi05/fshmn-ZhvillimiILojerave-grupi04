@@ -12,6 +12,7 @@ using UnityEngine;
 //  - kur mbaron: zvogëlohet dhe zhduket, kartat e tjera ngjiten butë
 public class FuqiteLojtarit : MonoBehaviour
 {
+    void Awake() { useGUILayout = false; }   // kartat vizatohen pa GUILayout
     public const float KohaMagnet = 10f, KohaMburoje = 30f, KohaVrap = 5f;
     const float RrezjaMagnet = 8f, Paralajmerim = 3f;
 
@@ -296,6 +297,9 @@ public class FuqiteLojtarit : MonoBehaviour
     static readonly Color Ari = new Color(1f, 0.82f, 0.42f), Kuqe = new Color(1f, 0.28f, 0.22f);
     const int Segmente = 48;
 
+    // ikona e fuqisë (për emblemën e matësit); thirret vetëm brenda OnGUI
+    public static Texture2D IkonaFuqise(int i) { Teksturat(); return ikonat[Mathf.Clamp(i, 0, ikonat.Length - 1)]; }
+
     static void Teksturat()
     {
         if (panelTex != null) return;
@@ -398,7 +402,7 @@ public class FuqiteLojtarit : MonoBehaviour
         var oldM = GUI.matrix; var oldC = GUI.color;
 
         float kw = 172 * sk, kh = 64 * sk, gap = 8 * sk;
-        float x0 = W - 16 * s - kw, y0 = 16 * s + 50 * s + 10 * s;   // poshtë kutisë së monedhave, e rreshtuar djathtas
+        float x0 = W - HudStili.DjathtasI - 14 * s - kw, y0 = Mathf.Max(GameManager.HudPoshte, 76f * s) + 10f * s;   // poshtë panelit të pikëve, djathtas
         foreach (var k in kartat) Karte(k, x0, y0 + k.vendi * (kh + gap), kw, kh, sk);
 
         // njoftimi në mes të ekranit kur merret fuqia
@@ -407,10 +411,11 @@ public class FuqiteLojtarit : MonoBehaviour
         {
             float a = Mathf.Clamp01((1f - kn) * 3f);
             float pop = 1f + Mathf.Max(0f, 0.25f - kn) * 1.6f;
-            bigSt.fontSize = Mathf.RoundToInt(44 * s * pop);
+            bigSt.fontSize = Mathf.RoundToInt(44 * s);   // fikse: "pop" me shkallëzim (pa rindërtim të teksturës së fontit)
             bigSt.normal.textColor = Color.white;
             Color c = Fuqia.Ngjyrat[(int)njoftimi];
-            var r = new Rect(0, H * 0.26f, W, 70 * s * pop);
+            var r = new Rect(0, H * 0.26f, W, 70 * s);
+            GUIUtility.ScaleAroundPivot(new Vector2(pop, pop), r.center);
             GUI.color = new Color(0, 0, 0, a * 0.7f);
             GUI.Label(new Rect(r.x + 3, r.y + 3, r.width, r.height), Thirrjet[(int)njoftimi], bigSt);
             GUI.color = new Color(Mathf.Lerp(c.r, 1f, 0.35f), Mathf.Lerp(c.g, 1f, 0.35f), Mathf.Lerp(c.b, 1f, 0.35f), a);

@@ -55,6 +55,7 @@ public class PlayerController : MonoBehaviour
     public static bool Autopilot;
     public static bool StressTest;          // testi i animacioneve: kërcime/rrëshqitje të shpeshta + shpejtësi të ndryshme
     public static float TestSpeed;          // >0: shpejtësia mbahet kjo (testi)
+    public static bool Demo;                // video demo: autopilot me ndërrime korsish, kërcime e rrëshqitje "për shfaqje"
     float nextStress;
 
     CharacterController cc;
@@ -111,11 +112,22 @@ public class PlayerController : MonoBehaviour
         }
         Fuqite = gameObject.AddComponent<FuqiteLojtarit>();
         Fuqite.player = this;
+        gameObject.AddComponent<MatesiFuqise>().player = this;   // matësi i fuqisë: monedhat e mbushin, dy prekje e ndezin
+        gameObject.AddComponent<Detyrat>().player = this;        // detyrat sipër ekranit
         GroundY = transform.position.y;
         if (animator) modelBase = animator.transform.localRotation;
 #if ENABLE_INPUT_SYSTEM
         if (Accelerometer.current != null) InputSystem.EnableDevice(Accelerometer.current);
 #endif
+    }
+
+    // "ngrohja": çdo efekt i Artës vizatohet një herë që në nisje (shader-i dhe bufferat përgatiten gjatë ngarkimit),
+    // që kërcimi / ulja / monedha e parë të mos ngecin në mes të vrapit
+    void Start()
+    {
+        if (dust) dust.Emit(1);
+        if (splash) splash.Emit(1);
+        if (sparkle) { sparkle.transform.position = transform.position + Vector3.up; sparkle.Emit(1); }
     }
 
     void Update()
@@ -346,8 +358,10 @@ public class PlayerController : MonoBehaviour
     float AutoPrirja()
     {
         float best = float.MaxValue, d = 0f;
-        foreach (var h in Physics.RaycastAll(transform.position + Vector3.up * 1.2f, lineDir, Speed * 0.6f + 5f, ~0, QueryTriggerInteraction.Collide))
+        int n = Physics.RaycastNonAlloc(transform.position + Vector3.up * 1.2f, lineDir, autoHits, Speed * 0.6f + 5f, ~0, QueryTriggerInteraction.Collide);
+        for (int i = 0; i < n; i++)
         {
+            var h = autoHits[i];
             var pa = h.collider.GetComponent<PengeseAnash>();
             if (pa != null && h.distance < best) { best = h.distance; d = -pa.ana; }
         }
@@ -482,6 +496,9 @@ public class PlayerController : MonoBehaviour
 
     // ---------------- autopiloti (testim) ----------------
     static readonly Unity.Profiling.ProfilerMarker mAuto = new Unity.Profiling.ProfilerMarker("Tempulli.AutoInput");
+    static readonly RaycastHit[] autoHits = new RaycastHit[32];
+    static readonly System.Collections.Generic.IComparer<RaycastHit> SipasDistances =
+        System.Collections.Generic.Comparer<RaycastHit>.Create((x, y) => x.distance.CompareTo(y.distance));
 
     void AutoInput(ref bool left, ref bool right, ref float axis, ref bool jump, ref bool slide)
     {
@@ -524,9 +541,12 @@ public class PlayerController : MonoBehaviour
             }
         }
         // me gjerësinë e trupit (sferë), jo vetëm një rreze në mes
-        var lowHits = Physics.SphereCastAll(o + Vector3.up * 0.6f, 0.5f, lineDir, look, ~0, QueryTriggerInteraction.Ignore);
-        System.Array.Sort(lowHits, (x, y) => x.distance.CompareTo(y.distance));   // pengesa më e afërt e para
-        foreach (var h in lowHits)
+        // NonAlloc: pa vargje të reja në çdo frame (vrapi i shpejtë e përdor këtë gjatë gjithë kohës -> pa GC)
+        int nLow = Physics.SphereCastNonAlloc(o + Vector3.up * 0.6f, 0.5f, lineDir, autoHits, look, ~0, QueryTriggerInteraction.Ignore);
+        System.Array.Sort(autoHits, 0, nLow, SipasDistances);   // pengesa më e afërt e para
+        for (int hi = 0; hi < nLow; hi++)
+        {
+            var h = autoHits[hi];
             if (h.collider.GetComponentInParent<Obstacle>() != null)
             {
                 string n = h.collider.name;
@@ -545,8 +565,34 @@ public class PlayerController : MonoBehaviour
                     return;
                 }
             }
-        foreach (var h in Physics.RaycastAll(o + Vector3.up * 1.5f, lineDir, look, ~0, QueryTriggerInteraction.Ignore))
-            if (h.collider.name.StartsWith("Porta") && slideTimer <= 0 && h.distance < Speed * 0.3f + 1.5f) { slide = true; return; }
+        }
+        int nHigh = Physics.RaycastNonAlloc(o + Vector3.up * 1.5f, lineDir, autoHits, look, ~0, QueryTriggerInteraction.Ignore);
+        for (int hi = 0; hi < nHigh; hi++)
+            if (autoHits[hi].collider.name.StartsWith("Porta") && slideTimer <= 0 && autoHits[hi].distance < Speed * 0.3f + 1.5f) { slide = true; return; }
+        // demo: lëvizje "si lojtar i vërtetë" (korsi, kërcime, rrëshqitje) vetëm kur rruga përpara është e lirë gjatë
+        if (Demo && !StressTest && Time.time > nextStress && !nearTurn && !InWater && !vagon)
+        {
+            float span = Speed * 2f + 4f;
+            bool clear = !Physics.SphereCast(o + Vector3.up * 0.6f, 0.5f, lineDir, out _, span, ~0, QueryTriggerInteraction.Ignore)
+                         && !Physics.Raycast(o + Vector3.up * 1.5f, lineDir, span, ~0, QueryTriggerInteraction.Ignore);
+            bool floor = Floor(lateral, Speed * 0.9f) && Floor(lateral, Speed * 0.5f);
+            if (clear && floor)
+            {
+                nextStress = Time.time + Random.Range(1.2f, 2.6f);
+                float r = Random.value;
+                if (r < 0.45f)
+                {
+                    int cur = Mathf.RoundToInt(lateral / laneWidth), lane = cur;
+                    for (int tries = 0; tries < 4 && lane == cur; tries++) lane = Random.Range(-1, 2);
+                    float lt = lane * laneWidth;
+                    if (lane != cur && Floor(lt, Speed * 0.6f) && Floor(lt, Speed * 1.2f)
+                        && !Physics.SphereCast(o + side * (lt - lateral) + Vector3.up * 0.6f, 0.5f, lineDir, out _, span, ~0, QueryTriggerInteraction.Ignore))
+                        lateralTarget = lt;
+                }
+                else if (r < 0.78f) jump = true;
+                else slide = true;
+            }
+        }
         // testi: veprime të shpeshta e të shpejta (kërcim pas rrëshqitjeje, rrëshqitje në ajër...) kur rruga para është e lirë
         if (StressTest && Time.time > nextStress && !nearTurn && !InWater)
         {

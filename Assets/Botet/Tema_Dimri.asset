@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4afc11ab18d10e24a8985b672ed72e8a, type: 3}
+  m_Name: Tema_Dimri
+  m_EditorClassIdentifier: Assembly-CSharp::BotaTema
+  emri: Festa e dimrit
+  mjegulla: {r: 0.2, g: 0.25, b: 0.46, a: 1}
+  mjegullaFillim: 55
+  mjegullaFund: 250
+  ambientQielli: {r: 0.46, g: 0.54, b: 0.9, a: 1}
+  ambientMesi: {r: 0.36, g: 0.4, b: 0.66, a: 1}
+  ambientToka: {r: 0.17, g: 0.18, b: 0.3, a: 1}
+  qielliNgjyra: {r: 0.14, g: 0.13, b: 0.42, a: 1}
+  qielliToka: {r: 0.38, g: 0.5, b: 0.78, a: 1}
+  qielliEkspozimi: 0.55
+  atmosfera: 0.7
+  madhesiaDiellit: 0.11
+  dielliKendi: {x: 28, y: 190, z: 0}
+  dielliNgjyra: {r: 0.72, g: 0.82, b: 1, a: 1}
+  dielliFuqia: 1.05
+  hijet: 0.75
+  shkelqimLente: 0
+  bloom: 0.75
+  bloomPragu: 0.95
+  vinjeta: 0.3
+  temperatura: -12
+  kontrasti: 16
+  ngopja: 14
+  ekspozimi: 0.35
+  filtri: {r: 0.93, g: 0.96, b: 1.08, a: 1}
+  guri: {r: 0.9, g: 0.9, b: 1.02, a: 1}
+  guriZbardhje: 0.1
+  guriShkelqim: {r: 0.04, g: 0.05, b: 0.09, a: 1}
+  bimet: {r: 0.62, g: 0.82, b: 0.78, a: 1}
+  ret: {r: 0.62, g: 0.74, b: 1.08, a: 1}
+  uji: 1
+  ujiNgjyra: {r: 0.62, g: 0.8, b: 1, a: 1}
+  grimcat: 2
+  grimcatNgjyra: {r: 1, g: 1, b: 1, a: 0.95}
+  grimcatSasia: 200
+  pishtarCdo: 2
+  pishtarDrita: 1.25
+  pengesaTheks: {r: 2.4, g: 1.75, b: 0.85, a: 1}
+  teposhteAkulli: 0
+  brenda: 0
+  vagon: 0
+  dimer: 1

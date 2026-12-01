@@ -50,7 +50,7 @@ public class TrackSpawner : MonoBehaviour
     public float pishtarDrita = 1f;
     [System.NonSerialized] public Material theks;   // theksi i pengesave (BotaAplikuesi, botët e errëta); null = pa theks
     // nga tema e botës (BotaAplikuesi): teposhte akulli, varr (brenda: mure e tavan) dhe vagon mbi shina
-    [System.NonSerialized] public bool teposhte, brenda, vagon;
+    [System.NonSerialized] public bool teposhte, brenda, vagon, dimer;   // dimer: festa e dimrit (Dimri.cs)
     // materialet e natyrës (Blender) që tema e botës i zëvendëson me kopje të ngjyrosura (BotaAplikuesi)
     [System.NonSerialized] public readonly Dictionary<Material, Material> remap = new Dictionary<Material, Material>();
     float nextPortal;
@@ -193,6 +193,7 @@ public class TrackSpawner : MonoBehaviour
     // rindërton mesh-et e bashkuara të një pjese (pas fshehjes së një dekori)
     void Remerge(Piece p)
     {
+        RindertimeSa++;
         var root = p.go.transform;
         for (int i = root.childCount - 1; i >= 0; i--)
         {
@@ -258,6 +259,7 @@ public class TrackSpawner : MonoBehaviour
         if (vagon) laneWidth = 0.01f;   // vagoni: monedhat dhe fuqitë në mes të shinave
         if (player != null) { player.laneWidth = laneWidth; player.maxLateral = vagon ? 0.05f : H - 0.6f; }
         deckCur = deck;
+        if (dimer) Dimri.Pergatit(this);
         if (nature != null)
             foreach (Transform c in nature.transform)
             {
@@ -269,15 +271,40 @@ public class TrackSpawner : MonoBehaviour
         nextTurn = Random.value < 0.5f ? -1 : 1;
         nextPortal = portalCdo;
         if (!brenda) BuildMountains();
-        while (trackDist < viewDistance) SpawnNext();
+        // në nisje vetëm ~70 m menjëherë (pa ngrirje te hyrja/portali); pjesa tjetër shtohet nga Update, një copë për frame
+        var oraNisja = System.Diagnostics.Stopwatch.StartNew();
+        while (trackDist < Mathf.Min(viewDistance, 70f)) SpawnNext();
+        Debug.Log("Tempulli: shtegu fillestar (" + (int)trackDist + " m) u ndërtua në " + oraNisja.ElapsedMilliseconds + " ms");
     }
+
+    // matja e punës (regjistri i ngecjeve te CilesiaMatesi): sa ms mori ndërtimi/fshirja në këtë frame
+    public static float PunaMs, FshirjaMs;
+    public static int RindertimeSa;
+    public static string PunaEmri = "";
+    static readonly System.Diagnostics.Stopwatch ora = new System.Diagnostics.Stopwatch();
 
     void Update()
     {
+        PunaMs = 0f; FshirjaMs = 0f; PunaEmri = ""; RindertimeSa = 0;
         if (player == null) return;
         // një pjesë e re dhe një e vjetër për frame: pa ngrirje kur krijohen shumë objekte njëherësh
-        if (trackDist < player.Distance + viewDistance) SpawnNext();
+        if (trackDist < player.Distance + viewDistance)
+        {
+            ora.Restart();
+            SpawnNext();
+            PunaMs = (float)ora.Elapsed.TotalMilliseconds;
+        }
         if (pieces.Count > 0 && pieces[0].endDist < player.Distance - 30f)
+        {
+            ora.Restart();
+            FshiTeVjetren();
+            FshirjaMs = (float)ora.Elapsed.TotalMilliseconds;
+        }
+        UpdateRet();
+    }
+
+    void FshiTeVjetren()
+    {
         {
             using var _prof = mRecycle.Auto();
             pieces[0].go.GetComponentsInChildren(true, coinBuffer);   // lista e ripërdorur: pa array të ri
@@ -286,6 +313,10 @@ public class TrackSpawner : MonoBehaviour
             Destroy(pieces[0].go);
             pieces.RemoveAt(0);
         }
+    }
+
+    void UpdateRet()
+    {
         // deti i reve ndjek lojtarin dhe lëviz ngadalë
         if (clouds != null)
         {
@@ -368,6 +399,7 @@ public class TrackSpawner : MonoBehaviour
     static readonly Unity.Profiling.ProfilerMarker mSpawnStraight = new Unity.Profiling.ProfilerMarker("Tempulli.SpawnStraight");
     void SpawnStraight(bool beforeTurn)
     {
+        PunaEmri = "SpawnStraight";
         using var _prof = mSpawnStraight.Auto();
         var t = NewRoot("Segmenti_" + count);
         float L = segmentLength;
@@ -515,6 +547,7 @@ public class TrackSpawner : MonoBehaviour
     // anohet rreth blloqeve të akullit dhe kalon poshtë portës. Pas saj udha vazhdon 10 m më poshtë.
     void SpawnTeposhte()
     {
+        PunaEmri = "SpawnTeposhte";
         var t0 = NewRoot("Teposhtja_" + count);
         const float L = 72f, D = 10f;
         float len = Mathf.Sqrt(L * L + D * D);
@@ -563,6 +596,7 @@ public class TrackSpawner : MonoBehaviour
     // pjesë e drejtë 56 m pa pengesa; portali në mes (28+ m bosh para dhe pas), monedhat të çojnë drejt tij
     void SpawnPortal(int bota)
     {
+        PunaEmri = "SpawnPortal";
         var t = NewRoot("Portali_" + count);
         float L = 56f, z = 30f, th = 4.2f;
         Deck(t, 0, L);
@@ -601,6 +635,7 @@ public class TrackSpawner : MonoBehaviour
     static readonly Unity.Profiling.ProfilerMarker mSpawnJunction = new Unity.Profiling.ProfilerMarker("Tempulli.SpawnJunction");
     void SpawnJunction()
     {
+        PunaEmri = "SpawnJunction";
         using var _prof = mSpawnJunction.Auto();
         var t = NewRoot("Kthesa_" + count);
         int turn = nextTurn;
@@ -660,6 +695,7 @@ public class TrackSpawner : MonoBehaviour
     static readonly Unity.Profiling.ProfilerMarker mSpawnHalf = new Unity.Profiling.ProfilerMarker("Tempulli.SpawnHalf");
     void SpawnHalf()
     {
+        PunaEmri = "SpawnHalf";
         using var _prof = mSpawnHalf.Auto();
         var t = NewRoot("Gjysme_" + count);
         float L = segmentLength + 6f;
@@ -692,6 +728,7 @@ public class TrackSpawner : MonoBehaviour
     static readonly Unity.Profiling.ProfilerMarker mSpawnRiver = new Unity.Profiling.ProfilerMarker("Tempulli.SpawnRiver");
     void SpawnRiver()
     {
+        PunaEmri = "SpawnRiver";
         using var _prof = mSpawnRiver.Auto();
         var t = NewRoot("Lumi_" + count);
         float L = 40f;
@@ -747,6 +784,7 @@ public class TrackSpawner : MonoBehaviour
     static readonly Unity.Profiling.ProfilerMarker mSpawnZipline = new Unity.Profiling.ProfilerMarker("Tempulli.SpawnZipline");
     void SpawnZipline()
     {
+        PunaEmri = "SpawnZipline";
         using var _prof = mSpawnZipline.Auto();
         var t = NewRoot("Litari_" + count);
         float start = 10f, span = Random.Range(34f, 44f), drop = Random.Range(4f, 7f), endLen = 12f;
@@ -874,6 +912,7 @@ public class TrackSpawner : MonoBehaviour
         Curb(t, -(H + 0.25f), z0, z1);
         Curb(t, H + 0.25f, z0, z1);
         if (vagon) Shinat(t, z0, z1);
+        if (dimer) Dimri.BoraShtegu(t, H, z0, z1);
     }
 
     void Curb(Transform t, float x, float z0, float z1)
@@ -881,6 +920,8 @@ public class TrackSpawner : MonoBehaviour
         float len = z1 - z0, zc = (z0 + z1) / 2;
         Block(t, "Bordura", new Vector3(x, 0.32f, zc), new Vector3(0.7f, 0.64f, len), carved, true);
         Block(t, "Bordura_Kapak", new Vector3(x, 0.7f, zc), new Vector3(0.86f, 0.14f, len), deckCur, false);
+        if (dimer) Dimri.BoraBordure(t, x, z0, z1);
+        float fenerPara = float.NaN;   // dimri: feneri i mëparshëm në këtë anë (girlanda varet mes tyre)
         // shtylla të vogla mbi bordurë çdo ~6 m: ritëm dhe ndjesi shpejtësie, pa penguar pamjen
         for (float z = Mathf.Ceil((z0 + 1f) / 6f) * 6f; z < z1 - 0.8f; z += 6f)
         {
@@ -888,7 +929,22 @@ public class TrackSpawner : MonoBehaviour
             Block(t, "Bordura_Shtylle_Kapak", new Vector3(x, 1.52f, z), new Vector3(0.78f, 0.12f, 0.78f), deckCur, false);
             // pishtar çdo shtyllë të tretë (anët alternohen): dritë e ngrohtë që dridhet mbi shteg
             int k = Mathf.RoundToInt(z / 6f) + count * 4;
-            if (flame != null && (k + (x < 0 ? 0 : 1)) % Mathf.Max(1, pishtarCdo) == 0) Pishtari.Krijo(t, new Vector3(x, 1.58f, z), flame, gold, pishtarDrita);
+            bool drite = flame != null && (k + (x < 0 ? 0 : 1)) % Mathf.Max(1, pishtarCdo) == 0;
+            if (!dimer) { if (drite) Pishtari.Krijo(t, new Vector3(x, 1.58f, z), flame, gold, pishtarDrita); continue; }
+            // festa e dimrit: fener me fjongo në vend të pishtarit, girlanda mes fenerëve, dhurata dhe karamele mbi bordurë
+            if (drite)
+            {
+                Dimri.Fener(t, new Vector3(x, 1.58f, z), pishtarDrita);
+                if (!float.IsNaN(fenerPara)) Dimri.Girlanda(t, new Vector3(x, 3.85f, fenerPara + 0.2f), new Vector3(x, 3.85f, z - 0.2f), 0.75f, 10);
+                fenerPara = z;
+            }
+            else Dimri.KapakBore(t, new Vector3(x, 1.62f, z));
+            if (z + 3f < z1 - 0.6f)
+            {
+                float r = Random.value;
+                if (r < 0.14f) Dimri.Dhurata(t, new Vector3(x, 0.84f, z + 3f), 0.42f);
+                else if (r < 0.22f) Dimri.Karamele(t, new Vector3(x, 0.84f, z + 3f), 1.3f, x < 0 ? 0f : 180f);
+            }
         }
     }
 
@@ -991,6 +1047,7 @@ public class TrackSpawner : MonoBehaviour
             MeshPiece(g, "Harku", archMesh, new Vector3(0, th + 0.3f, z), Vector3.one, wall);
             float top = th + 0.3f + archMesh.bounds.size.y;
             Block(g, "Harku_Guri_Kyç", new Vector3(0, top - 0.45f, z), new Vector3(0.9f, 1.1f, 2.0f), carved, false);
+            if (dimer) Dimri.Porta(g, H, th, z);
         }
         else if (count % 3 == 0)
         {
@@ -1001,6 +1058,7 @@ public class TrackSpawner : MonoBehaviour
             Block(g, "Arkitrau", new Vector3(0, 7.7f, z), new Vector3(Wd + 4.0f, 1.2f, 1.8f), carved, false);
             Block(g, "Arkitrau_Kapak", new Vector3(0, 8.4f, z), new Vector3(Wd + 4.4f, 0.2f, 2.0f), deckCur, false);
             Gable(g, new Vector3(0, 8.5f, z), Wd + 4.6f, 2.6f, 2.4f);
+            if (dimer) Dimri.Porta(g, H, 7.2f, z);
         }
         else
         {
@@ -1009,6 +1067,11 @@ public class TrackSpawner : MonoBehaviour
                     Tower(Group(t, "Deko_Kulla"), new Vector3(s * Random.Range(H + 2.1f, H + 4.9f), 0, Random.Range(3f, L - 3f)), Random.Range(1.4f, 2.4f), Random.Range(2.5f, 9f), Random.value < 0.5f);
         }
         Nature(t, L);
+        // festa e dimrit: ishuj shkëmbi me pisha me borë anash urës (jo në anën e kthesës që vjen)
+        if (dimer)
+            for (int s = -1; s <= 1; s += 2)
+                if (s != keepOutSide && Random.value < 0.55f)
+                    Dimri.Ishull(Group(t, "Deko_Pishat"), new Vector3(s * Random.Range(H + 5.5f, H + 11f), -0.6f, Random.Range(5f, L - 5f)), rock);
         // shkëmbinj-kulla në largësi me tempuj të vegjël në majë (grupi është në origjinën e pjesës: koordinatat s'ndryshojnë)
         if (Random.value < 0.7f)
         {

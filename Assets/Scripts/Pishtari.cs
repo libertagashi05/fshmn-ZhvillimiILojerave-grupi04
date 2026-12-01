@@ -5,8 +5,6 @@ using UnityEngine;
 public class Pishtari : MonoBehaviour
 {
     public Light drita;
-    float baza, fara;
-    static Transform kamera;
 
     // fuqia: shumëzues i dritës (p.sh. tempulli i natës ka pishtarë më të fortë)
     public static void Krijo(Transform parent, Vector3 localPos, Material flame, Material bowl, float fuqia = 1f)
@@ -66,24 +64,7 @@ public class Pishtari : MonoBehaviour
         l.shadows = LightShadows.None;
         var p = root.gameObject.AddComponent<Pishtari>();
         p.drita = l;
-    }
-
-    void Start()
-    {
-        baza = drita != null ? drita.intensity : 0f;
-        fara = Random.value * 100f;
-        if (kamera == null && Camera.main != null) kamera = Camera.main.transform;
-    }
-
-    void Update()
-    {
-        if (drita == null) return;
-        if (kamera == null) { if (Camera.main != null) kamera = Camera.main.transform; else return; }
-        // larg kamerës drita nuk shihet: fike
-        bool afer = (kamera.position - transform.position).sqrMagnitude < 70f * 70f;
-        if (drita.enabled != afer) drita.enabled = afer;
-        if (!afer) return;
-        float t = Time.time * 7f + fara;
-        drita.intensity = baza * (0.78f + 0.3f * Mathf.PerlinNoise(t, fara) + 0.08f * Mathf.Sin(t * 3.1f));
+        // drita ndizet/fiket dhe dridhet nga DritatAfer (vetëm 6-8 më të afërtat përpara Artës janë të ndezura)
+        DritatAfer.Regjistro(l, false);
     }
 }

@@ -17,6 +17,8 @@ public class Portali : MonoBehaviour
     static Texture2D spiralja;
     static Portali iAfert;           // portali më i afërt para Artës (për mesazhin në ekran)
     static GUIStyle stili;
+    string etiketa;
+    void Awake() { useGUILayout = false; }   // pa ngjarjen Layout (OnGUI thirret për çdo portal në botë)
 
     public static Portali Krijo(Transform parent, Vector3 localPos, int bota, float gjeresia, float lartesia, Material flame)
     {
@@ -169,10 +171,11 @@ public class Portali : MonoBehaviour
         var r = new Rect(0, Screen.height * 0.16f, Screen.width, 44 * s);
         var old = GUI.color;
         stili.normal.textColor = Color.white;
+        if (etiketa == null) etiketa = "PORTALI  →  " + Udhetimi.Botet[bota].emri.ToUpper();   // një herë, jo në çdo frame
         GUI.color = new Color(0, 0, 0, 0.7f);
-        GUI.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), "PORTALI  →  " + Udhetimi.Botet[bota].emri.ToUpper(), stili);
+        GUI.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), etiketa, stili);
         GUI.color = new Color(Mathf.Lerp(c.r, 1f, 0.3f), Mathf.Lerp(c.g, 1f, 0.3f), Mathf.Lerp(c.b, 1f, 0.3f), puls);
-        GUI.Label(r, "PORTALI  →  " + Udhetimi.Botet[bota].emri.ToUpper(), stili);
+        GUI.Label(r, etiketa, stili);
         GUI.color = old;
     }
 
@@ -207,13 +210,23 @@ public class KalimiPortalit : MonoBehaviour
         aktiv.bota = bota;
     }
 
+    // skena e re ngarkohet në sfond që në fillim të errësimit; aktivizohet kur ekrani është i errët
+    AsyncOperation ngarkimi;
+    float nisjaAktivizimit;
+
+    void Start()
+    {
+        ngarkimi = SceneManager.LoadSceneAsync(Udhetimi.Botet[bota].skena);
+        if (ngarkimi != null) ngarkimi.allowSceneActivation = false;
+    }
+
     void Update()
     {
         float dt = Time.unscaledDeltaTime;
         if (faza == 0)
         {
             a = Mathf.Min(1f, a + dt / Erresimi);
-            if (a >= 1f)
+            if (a >= 1f && (ngarkimi == null || ngarkimi.progress >= 0.9f))
             {
                 // ruaj gjendjen në çastin e ngarkimit dhe kalo në botën tjetër
                 if (player != null)
@@ -226,11 +239,20 @@ public class KalimiPortalit : MonoBehaviour
                 Udhetimi.NeUdhetim = true;
                 faza = 1; koha = 0f;
                 Time.timeScale = 1f;
-                SceneManager.LoadScene(Udhetimi.Botet[bota].skena);
+                nisjaAktivizimit = Time.realtimeSinceStartup;
+                if (ngarkimi != null) ngarkimi.allowSceneActivation = true;
+                else SceneManager.LoadScene(Udhetimi.Botet[bota].skena);
             }
         }
         else if (faza == 1)
         {
+            if (ngarkimi != null && !ngarkimi.isDone) return;   // ekrani mbetet i errët derisa skena të jetë gati
+            if (nisjaAktivizimit > 0f)
+            {
+                Debug.Log("Tempulli: portali - aktivizimi i skenës " + Udhetimi.Botet[bota].skena + " zgjati " +
+                          ((Time.realtimeSinceStartup - nisjaAktivizimit) * 1000f).ToString("0") + " ms");
+                nisjaAktivizimit = 0f;
+            }
             koha += dt;
             if (koha >= Mbajtja) faza = 2;
         }
@@ -240,6 +262,8 @@ public class KalimiPortalit : MonoBehaviour
             if (a <= 0f) Destroy(gameObject);
         }
     }
+
+    void Awake() { useGUILayout = false; }
 
     void OnGUI()
     {

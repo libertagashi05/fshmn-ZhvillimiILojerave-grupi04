@@ -12,15 +12,22 @@ public class GameManager : MonoBehaviour
     public CameraFollow cam;
     public bool Playing => state == State.Playing;
     public bool HudVisible => state == State.Playing || state == State.Paused;
+    public bool MenuOrPause => state == State.Menu || state == State.Paused;
 
     enum State { Menu, Intro, Playing, Paused, Over }
     State state = State.Menu;
-    static bool autoStart;
+    internal static bool autoStart;   // internal: e përdor edhe matësi i FPS-ve në build (-tempulli-mat)
+    // video demo (Tempulli > Regjistro video demo): menuja, hyrja kinematike, loja luhet vetë, pastaj Arta kapet
+    public static bool DemoMode;
+    public static float DemoPlayTime = 55f;
+    static float demoStart = -1f;
     int best;
     float overTime, stepTimer;
     SoundFX sound;
     IntroCinematic intro;
-    GUIStyle title, big, label, hud, button, panelStyle, small, caption, hudMes, hudMesVogel;
+    GUIStyle title, big, label, hud, button, panelStyle, small, caption, hudMes, hudMesVogel, hudPiket, hudMonedha, hudDistSt;
+    // fundi i panelit të pikëve (kartat e fuqive vendosen poshtë tij)
+    public static float HudPoshte;
     Texture2D panelTex, btnTex, btnHover, goldTex, paperTex, shadowTex, tapeTex;
     int hudScore = -1, hudDist = -1, hudCoins = -1;
     string hudScoreText = "", hudDistText = "", hudCoinsText = "";
@@ -28,24 +35,36 @@ public class GameManager : MonoBehaviour
     void Awake()
     {
         Instance = this;
+        useGUILayout = false;   // HUD-i s'përdor GUILayout: kursehet ngjarja Layout në çdo frame
         best = PlayerPrefs.GetInt("Rekordi", 0);
         SoundFX.Muted = PlayerPrefs.GetInt("PaZe", 0) == 1;
         sound = gameObject.AddComponent<SoundFX>();
         intro = gameObject.AddComponent<IntroCinematic>();
         // kontrolli i pamjes (punon vetëm me Autopilot; në lojën e zakonshme nuk bën asgjë)
         if (Application.isEditor || Debug.isDebugBuild) gameObject.AddComponent<PamjaKontrolli>();
+        // cilësia e grafikës (laptopë të dobët): zbatohet para se TrackSpawner të ndërtojë shtegun
+        Cilesia.ZbatoSkenen();
+        gameObject.AddComponent<CilesiaMatesi>();
         // Telefoni: 60 FPS (parazgjedhja atje është 30).
         // PC: pa kufi me "gjumë" - ritmin e jep VSync-u i cilësisë PC (i sinkronizuar me monitorin).
         // targetFrameRate = 60 pa VSync në Windows jepte frame të parregullta 17/33 ms (~52 FPS me dridhje),
         // ndërsa loja vetë ka nevojë vetëm për ~8 ms për frame (u mat: ~117 FPS pa kufi).
-        Application.targetFrameRate = Application.isMobilePlatform ? 60 : -1;
+        // (monitor 120/144 Hz që loja s'e arrin: VSync fiket dhe kufiri = ritmi i monitorit, shih CilesiaMatesi.KontrolloVSync)
+        Application.targetFrameRate = Application.isMobilePlatform ? 60 : Cilesia.VSyncFikur ? Cilesia.Rifreskimi : -1;
+        if (PlayerPrefs.GetInt("TempulliDemo", 0) == 1)
+        {
+            PlayerPrefs.DeleteKey("TempulliDemo"); PlayerPrefs.Save();
+            DemoMode = true; demoStart = -1f;
+            PlayerController.Demo = true; PlayerController.Autopilot = false;   // autopiloti ndizet pas hyrjes kinematike
+            PlayerController.StressTest = false; PlayerController.TestSpeed = 0f;
+        }
     }
 
     void Start()
     {
         if (player != null) player.OnEvent += e =>
         {
-            sound.Play(e == "stumble" ? "lane" : e == "smash" ? "boom" : e == "portal" ? "whoosh" : e);
+            sound.Play(e == "stumble" ? "lane" : e == "smash" ? "boom" : e == "portal" ? "whoosh" : e == "gati" ? "fuqi" : e == "detyre" ? "whoosh" : e);
             if (cam == null) return;
             if (e == "die") cam.Shake(0.35f);
             else if (e == "stumble") cam.Shake(0.2f);
@@ -60,6 +79,7 @@ public class GameManager : MonoBehaviour
             Udhetimi.NeUdhetim = false;
             StartGame();
         }
+        else if (DemoMode) Invoke(nameof(BeginIntro), 3f);   // demo: menuja shihet 3 s, pastaj hyrja
         DeathPhoto.Get();   // fotoja e vdekjes vizatohet që tani (jo në momentin e vdekjes: pa ngecje)
     }
 
@@ -86,6 +106,7 @@ public class GameManager : MonoBehaviour
     {
         state = State.Playing;
         sound.SetMusic(true);
+        if (DemoMode) { PlayerController.Autopilot = true; if (demoStart < 0f) demoStart = Time.time; }
         if (PlayerController.Autopilot) Debug.Log("Tempulli: loja filloi me Autopilot (test)");
         if (PlayerController.StressTest && player != null && player.animator != null && player.animator.GetComponent<ArtaAnimProbe>() == null)
             player.animator.gameObject.AddComponent<ArtaAnimProbe>().player = player;
@@ -122,12 +143,33 @@ public class GameManager : MonoBehaviour
                 if (confirm || pause) intro.Skip();
                 break;
             case State.Playing:
-                if (pause) { state = State.Paused; Time.timeScale = 0; sound.SetMusic(false); }
+                // demo: pas DemoPlayTime sekondash autopiloti ndalet, që rojtari ta kapë Artën (fundi i videos)
+                if (DemoMode && PlayerController.Autopilot && demoStart >= 0f && Time.time - demoStart > DemoPlayTime) PlayerController.Autopilot = false;
+                if (pause || PrekjePauze()) { state = State.Paused; Time.timeScale = 0; sound.SetMusic(false); }
                 Steps();
                 break;
             case State.Paused: if (pause || confirm) Resume(); break;
             case State.Over: if (confirm && Time.unscaledTime - overTime > 0.8f) Restart(true); break;
         }
+    }
+
+    // butoni i pauzës lart djathtas: lexohet drejtpërdrejt nga miu/prekja (punon edhe kur IMGUI s'e merr klikimin)
+    public static Rect PauzaRect;   // (koordinata GUI) edhe MatesiFuqise e shmang: prekja e pauzës s'numërohet si "dy prekje"
+    bool PrekjePauze()
+    {
+        if (PauzaRect.width <= 0f) return false;
+        Vector2 p;
+#if ENABLE_INPUT_SYSTEM
+        var tsc = Touchscreen.current; var ms = Mouse.current;
+        if (tsc != null && tsc.primaryTouch.press.wasPressedThisFrame) p = tsc.primaryTouch.position.ReadValue();
+        else if (ms != null && ms.leftButton.wasPressedThisFrame) p = ms.position.ReadValue();
+        else return false;
+#else
+        if (!Input.GetMouseButtonDown(0)) return false;
+        p = Input.mousePosition;
+#endif
+        var r = PauzaRect; r.xMin -= r.width * 0.2f; r.yMin -= r.height * 0.2f;   // pak më i madh se rrethi: më i lehtë me gisht
+        return r.Contains(new Vector2(p.x, Screen.height - p.y));
     }
 
     void Steps()
@@ -199,6 +241,9 @@ public class GameManager : MonoBehaviour
             hud = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
             hudMes = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
             hudMesVogel = new GUIStyle(hudMes);
+            hudPiket = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleRight, fontStyle = FontStyle.Bold, clipping = TextClipping.Overflow };
+            hudMonedha = new GUIStyle(hudPiket);
+            hudDistSt = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, fontStyle = FontStyle.Bold };
             button = new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.Bold };
             button.normal.background = btnTex; button.hover.background = btnHover; button.active.background = btnHover;
             panelStyle = new GUIStyle(GUI.skin.box);
@@ -221,6 +266,9 @@ public class GameManager : MonoBehaviour
         hudMesVogel.fontSize = Mathf.RoundToInt(19 * s);
         hudMes.normal.textColor = Color.white;
         hudMesVogel.normal.textColor = new Color(1f, 0.88f, 0.6f);
+        hudPiket.fontSize = Mathf.RoundToInt(30 * s); hudPiket.normal.textColor = Color.white;
+        hudMonedha.fontSize = Mathf.RoundToInt(24 * s); hudMonedha.normal.textColor = new Color(1f, 0.92f, 0.72f);
+        hudDistSt.fontSize = Mathf.RoundToInt(15 * s); hudDistSt.normal.textColor = new Color(0.8f, 0.85f, 0.95f);
         button.fontSize = Mathf.RoundToInt(26 * s);
         Color gold = new Color(1f, 0.85f, 0.45f);
         title.normal.textColor = gold; big.normal.textColor = gold;
@@ -282,18 +330,32 @@ public class GameManager : MonoBehaviour
         {
             // tekstet e HUD-it krijohen vetëm kur ndryshon vlera (OnGUI thirret disa herë në frame: pa mbeturina për GC)
             int sc = Score, dist = Mathf.FloorToInt(player.TotalDistance), coins = player.Coins;
-            if (sc != hudScore) { hudScore = sc; hudScoreText = "Pikët  " + sc; }
+            if (sc != hudScore) { hudScore = sc; hudScoreText = sc.ToString("N0", System.Globalization.CultureInfo.InvariantCulture).Replace(',', ' '); }
             if (dist != hudDist) { hudDist = dist; hudDistText = dist + " m"; }
             if (coins != hudCoins) { hudCoins = coins; hudCoinsText = coins.ToString(); }
-            // pikët në mes lart, mbi sfond gjysmë të tejdukshëm me cepa të rrumbullakët (udha shihet përmes tij)
-            var pr = new Rect(W / 2 - 150 * s, 10 * s, 300 * s, 76 * s);
-            Sfond(pr, s);
-            Hije(new Rect(pr.x, pr.y + 4 * s, pr.width, 40 * s), hudScoreText, hudMes, s);
-            Hije(new Rect(pr.x, pr.y + 44 * s, pr.width, 26 * s), hudDistText, hudMesVogel, s);
-            // monedhat djathtas, me të njëjtin sfond
-            Sfond(new Rect(W - 176 * s, 16 * s, 160 * s, 50 * s), s);
-            GUI.DrawTexture(new Rect(W - 162 * s, 29 * s, 24 * s, 24 * s), goldTex);
-            Hije(new Rect(W - 128 * s, 22 * s, 110 * s, 40 * s), hudCoinsText, hud, s);
+            // si te lojërat e vrapit në telefon: pikët dhe monedhat lart djathtas në një panel guri me buzë ari;
+            // lart majtas është matësi i fuqisë (MatesiFuqise), në mes lart detyra (Detyrat), poshtë djathtas pauza
+            float pw = 220 * s, ph = 94 * s;
+            var pr = new Rect(W - HudStili.DjathtasI - 14 * s - pw, HudStili.LartI + 14 * s, pw, ph);
+            HudStili.Panel(pr);
+            HudStili.Tekst(new Rect(pr.x + 14 * s, pr.y + 9 * s, pw - 28 * s, 40 * s), hudScoreText, hudPiket, s);
+            GUI.DrawTexture(new Rect(pr.x + 14 * s, pr.y + 52 * s, pw - 28 * s, 1.5f * s), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(1f, 0.85f, 0.5f, 0.35f), 0f, 0f);
+            float mi = 26 * s;
+            GUI.DrawTexture(new Rect(pr.xMax - 14 * s - mi, pr.y + 59 * s, mi, mi), HudStili.Monedha);
+            HudStili.Tekst(new Rect(pr.x + 14 * s, pr.y + 55 * s, pw - 28 * s - mi - 8 * s, 34 * s), hudCoinsText, hudMonedha, s);
+            HudStili.Tekst(new Rect(pr.x + 16 * s, pr.y + 55 * s, pw * 0.5f, 34 * s), hudDistText, hudDistSt, s * 0.6f);
+            HudPoshte = pr.yMax;
+            // butoni i pauzës: gur i rrumbullakët me dy vija ari (prekje ose klikim)
+            float pR = 34 * s;
+            var pc = new Vector2(W - HudStili.DjathtasI - 16 * s - pR, H - HudStili.PoshteI - 16 * s - pR);
+            if (Event.current.type == EventType.Repaint)
+            {
+                HudStili.GuriRreth(pc, pR);
+                Color ar = state == State.Paused ? new Color(1f, 1f, 1f, 0.9f) : HudStili.Ari;
+                GUI.DrawTexture(new Rect(pc.x - 11 * s, pc.y - 13 * s, 8 * s, 26 * s), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, ar, 0f, 2 * s);
+                GUI.DrawTexture(new Rect(pc.x + 3 * s, pc.y - 13 * s, 8 * s, 26 * s), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, ar, 0f, 2 * s);
+            }
+            PauzaRect = new Rect(pc.x - pR, pc.y - pR, pR * 2, pR * 2);
         }
 
         Rect panel = new Rect(W / 2 - 300 * s, H / 2 - 230 * s, 600 * s, 460 * s);
@@ -307,10 +369,13 @@ public class GameManager : MonoBehaviour
                 "Vrapo nga rojtari prej guri dhe mblidh arin e tempullit!\n← →  anohu / kthehu     ↑  kërce     ↓  rrëshqit", label);
             GUI.Label(new Rect(panel.x, panel.y + 195 * s, panel.width, 40 * s), "Rekordi: " + best, label);
             if (Button(new Rect(bx, panel.y + 245 * s, bw, bh), "LUAJ")) BeginIntro();
-            if (Button(new Rect(bx, panel.y + 310 * s, bw, bh), SoundFX.Muted ? "Zëri: JO" : "Zëri: PO")) ToggleMute();
-            if (Button(new Rect(bx, panel.y + 375 * s, bw, bh), "DIL")) Application.Quit();
+            // fuqia që ndez matësi (dy prekje kur mbushet): kliko për ta ndërruar
+            if (Button(new Rect(bx - 40 * s, panel.y + 310 * s, bw + 80 * s, bh), "Fuqia: " + Fuqia.Emrat[(int)MatesiFuqise.Zgjedhur])) MatesiFuqise.ZgjidhTjetren();
+            if (Button(new Rect(bx - 40 * s, panel.y + 375 * s, (bw + 80 * s) * 0.5f - 5 * s, bh), SoundFX.Muted ? "Zëri: JO" : "Zëri: PO")) ToggleMute();
+            if (Button(new Rect(bx - 40 * s + (bw + 80 * s) * 0.5f + 5 * s, panel.y + 375 * s, (bw + 80 * s) * 0.5f - 5 * s, bh), "DIL")) Application.Quit();
+            if (!DemoMode)
             PlayerController.Autopilot = GUI.Toggle(new Rect(panel.x + 20 * s, panel.y + panel.height - 30 * s, 260 * s, 26 * s), PlayerController.Autopilot, " Autopilot (test)");
-            bool st = GUI.Toggle(new Rect(panel.x + 280 * s, panel.y + panel.height - 30 * s, 260 * s, 26 * s), PlayerController.StressTest, " Testo animacionet");
+            bool st = DemoMode ? PlayerController.StressTest : GUI.Toggle(new Rect(panel.x + 280 * s, panel.y + panel.height - 30 * s, 260 * s, 26 * s), PlayerController.StressTest, " Testo animacionet");
             if (st != PlayerController.StressTest) { PlayerController.StressTest = st; if (st) PlayerController.Autopilot = true; }
         }
         else if (state == State.Paused)
@@ -339,7 +404,7 @@ public class GameManager : MonoBehaviour
         }
         else if (state == State.Playing && player.TotalDistance < 25f)
         {
-            GUI.Label(new Rect(0, H * 0.62f, W, 60 * s), "Esc = pauzë     M = zëri", label);
+            GUI.Label(new Rect(0, H * 0.62f, W, 60 * s), "Esc = pauzë     M = zëri     E = fuqia (kur mbushet matësi)", label);
         }
     }
 }

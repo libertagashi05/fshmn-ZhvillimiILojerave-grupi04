@@ -17,6 +17,7 @@ using Unity.Cinemachine;
 [DefaultExecutionOrder(-50)]   // pas CameraFollow (-100), që pozicioni i vrapit të jetë i freskët, dhe para CinemachineBrain (0)
 public class IntroCinematic : MonoBehaviour
 {
+    void Awake() { useGUILayout = false; }
     // pikat kyçe të kamerës (sekonda) dhe FOV-i i secilës (i fundit = FOV-i i vrapit)
     static readonly float[] K = { 0f, 3.0f, 5.4f, 7.6f, 9.4f };
     static readonly float[] Fov = { 58f, 50f, 36f, 44f, 0f };
@@ -281,7 +282,7 @@ public class IntroCinematic : MonoBehaviour
         profile = ScriptableObject.CreateInstance<VolumeProfile>();
 
         dof = profile.Add<DepthOfField>(true);
-        if (Application.isMobilePlatform)
+        if (Application.isMobilePlatform || !Cilesia.DofBokeh)   // Bokeh është i rëndë: vetëm me grafikë të lartë
         {
             dof.mode.Override(DepthOfFieldMode.Gaussian);
             dof.gaussianStart.Override(1000f); dof.gaussianEnd.Override(1001f);
@@ -515,8 +516,12 @@ public class IntroCinematic : MonoBehaviour
         float a = Mathf.Clamp01(appear) * (1f - fade);
         if (a <= 0f) return;
         float pop = 1f + (1f - Mathf.Clamp01(appear)) * 0.35f + fade * 0.15f;
-        bigSt.fontSize = Mathf.RoundToInt(104 * s * pop);
-        Shadowed(new Rect(0, H * 0.3f, W, 150 * s * pop), new GUIContent("VRAPO!"), bigSt, Gold, a);
+        bigSt.fontSize = Mathf.RoundToInt(104 * s);   // fikse: zmadhimi me shkallëzim (pa rindërtim të fontit në çdo frame)
+        var r = new Rect(0, H * 0.3f, W, 150 * s);
+        var m = GUI.matrix;
+        GUIUtility.ScaleAroundPivot(new Vector2(pop, pop), r.center);
+        Shadowed(r, new GUIContent("VRAPO!"), bigSt, Gold, a);
+        GUI.matrix = m;
     }
 
     static void Shadowed(Rect r, string text, GUIStyle st, Color c, float a) => Shadowed(r, new GUIContent(text), st, c, a);

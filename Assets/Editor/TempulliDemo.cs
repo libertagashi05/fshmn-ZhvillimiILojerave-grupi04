@@ -1,0 +1,138 @@
+using System.IO;
+using UnityEditor;
+using UnityEditor.Recorder;
+using UnityEditor.Recorder.Encoder;
+using UnityEditor.Recorder.Input;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+// Video demo e lojës me Unity Recorder.
+// Menuja: Tempulli > Regjistro video demo   (ose: krijo "regjistro_demo.txt" në rrënjë të projektit)
+//  - hyn në Play: menuja 3 s, hyrja kinematike, pastaj loja luhet vetë (autopilot "demo": korsi, kërcime,
+//    rrëshqitje, kthesa, fuqi e portale kur dalin); pas ~55 s autopiloti ndalet dhe rojtari e kap Artën
+//  - video: <projekti>/Recordings/Tempulli_Demo.mp4  (1920x1080, 30 FPS, me zë)
+// Recorder-i e mban kohën e lojës fikse 1/30 s për kuadër, prandaj videoja del e butë edhe në kompjuter të ngadaltë.
+[InitializeOnLoad]
+public static class TempulliDemo
+{
+    const string Active = "TempulliDemoAktiv";
+    const string RequestFile = "regjistro_demo.txt";
+    const float MaxSeconds = 130f;
+    static RecorderController rc;
+    static float deadAt = -1f;
+
+    public static string VideoPath => Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Recordings", "Tempulli_Demo.mp4");
+
+    static TempulliDemo()
+    {
+        EditorApplication.playModeStateChanged -= OnPlay;
+        EditorApplication.playModeStateChanged += OnPlay;
+        if (File.Exists(RequestFile)) EditorApplication.delayCall += StartWhenReady;
+    }
+
+    static void StartWhenReady()
+    {
+        if (EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode)
+        { EditorApplication.delayCall += StartWhenReady; return; }
+        if (!File.Exists(RequestFile)) return;
+        try { File.Delete(RequestFile); } catch { }
+        Regjistro();
+    }
+
+    [MenuItem("Tempulli/Regjistro video demo")]
+    public static void Regjistro()
+    {
+        if (EditorApplication.isPlaying) { Log("ndal Play-in fillimisht, pastaj regjistro demon."); return; }
+        // demo nis nga skena kryesore (vetëm nëse skena e hapur s'ka ndryshime të paruajtura)
+        var active = EditorSceneManager.GetActiveScene();
+        const string main = "Assets/Scenes/Game.unity";
+        if (active.path != main && !active.isDirty && File.Exists(main)) EditorSceneManager.OpenScene(main);
+        PlayerPrefs.SetInt("TempulliDemo", 1);
+        PlayerPrefs.Save();
+        SessionState.SetBool(Active, true);
+        Log("po hyn në Play (" + EditorSceneManager.GetActiveScene().path + ")...");
+        EditorApplication.isPlaying = true;
+    }
+
+    static void OnPlay(PlayModeStateChange s)
+    {
+        if (s == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(Active, false)) Begin();
+        else if (s == PlayModeStateChange.ExitingPlayMode)
+        {
+            Finish();
+            GameManager.DemoMode = false;
+            PlayerController.Demo = false;
+            PlayerController.Autopilot = false;
+        }
+    }
+
+    static void Begin()
+    {
+        var settings = ScriptableObject.CreateInstance<RecorderControllerSettings>();
+        var m = ScriptableObject.CreateInstance<MovieRecorderSettings>();
+        m.name = "Tempulli Demo";
+        m.Enabled = true;
+        m.EncoderSettings = new CoreEncoderSettings
+        {
+            Codec = CoreEncoderSettings.OutputCodec.MP4,
+            EncodingQuality = CoreEncoderSettings.VideoEncodingQuality.High
+        };
+        m.ImageInputSettings = new GameViewInputSettings { OutputWidth = 1920, OutputHeight = 1080 };
+        m.AudioInputSettings.PreserveAudio = true;
+        Directory.CreateDirectory(Path.GetDirectoryName(VideoPath));
+        if (File.Exists(VideoPath)) File.Delete(VideoPath);
+        m.OutputFile = Path.ChangeExtension(VideoPath, null);   // Recorder shton vetë ".mp4"
+
+        settings.AddRecorderSettings(m);
+        settings.SetRecordModeToManual();
+        settings.FrameRate = 30f;
+        settings.FrameRatePlayback = FrameRatePlayback.Constant;
+        settings.CapFrameRate = true;
+
+        rc = new RecorderController(settings);
+        rc.PrepareRecording();
+        bool ok = rc.StartRecording();
+        deadAt = -1f;
+        Log("regjistrimi filloi = " + ok + " -> " + VideoPath);
+        EditorApplication.update -= Tick;
+        EditorApplication.update += Tick;
+    }
+
+    static void Tick()
+    {
+        if (!EditorApplication.isPlaying || rc == null) return;
+        var p = Object.FindFirstObjectByType<PlayerController>();
+        if (p != null && p.IsDead && deadAt < 0f)
+        {
+            deadAt = Time.time;
+            Log("Arta u kap në " + Mathf.FloorToInt(p.TotalDistance) + " m, monedha " + p.Coins + " (" + p.DeathReason + "), koha " + Time.time.ToString("0.0") + " s");
+        }
+        if ((deadAt >= 0f && Time.time - deadAt > 5f) || Time.time > MaxSeconds)
+        {
+            Finish();
+            EditorApplication.isPlaying = false;
+        }
+    }
+
+    static void Finish()
+    {
+        EditorApplication.update -= Tick;
+        if (rc == null) return;
+        if (rc.IsRecording()) rc.StopRecording();
+        rc = null;
+        SessionState.SetBool(Active, false);
+        Log("regjistrimi mbaroi -> " + VideoPath);
+    }
+
+    static void Log(string msg)
+    {
+        Debug.Log("Tempulli Demo: " + msg);
+        try
+        {
+            string path = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Logs", "tempulli_demo.txt");
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            File.AppendAllText(path, System.DateTime.Now.ToString("HH:mm:ss") + "  " + msg + "\n");
+        }
+        catch { }
+    }
+}
