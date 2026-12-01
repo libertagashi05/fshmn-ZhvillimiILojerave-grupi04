@@ -53,16 +53,23 @@ public class ArtaAnimProbe : MonoBehaviour
         return "?";
     }
 
+    bool fresh = true;
+    void Sync() { if (bones == null) return; for (int i = 0; i < bones.Length; i++) { prev[i] = bones[i].localRotation; prev2[i] = prev[i]; } }
+
     void LateUpdate()
     {
         if (anim == null || player == null) return;
         if (player.IsDead)
         {
             if (frames > 0) { Report(true); Invoke(nameof(Again), 2.5f); }   // testi vazhdon: loja rifillon vetë
+            Sync(); fresh = true;
             return;
         }
-        if (GameManager.Instance != null && !GameManager.Instance.Playing) return;
+        // B01 (PBT9): kur loja s'po luhet (menuja, intro, pas rinisjes) poza e mëparshme duhet rifreskuar;
+        // përndryshe frame-i i parë i vrapit krahasohej me pozën e Start() (T-poza) dhe numëroheshin "këputje" false.
+        if (GameManager.Instance != null && !GameManager.Instance.Playing) { Sync(); fresh = true; return; }
         float dt = Time.deltaTime; if (dt <= 0f) return;
+        if (fresh) { fresh = false; Sync(); return; }   // frame-i i parë që luhet: vetëm ruaj pozën, mos mat
         frames++;
         string st = Name(anim.GetCurrentAnimatorStateInfo(0), anim);
         if (anim.IsInTransition(0)) st += "→" + Name(anim.GetNextAnimatorStateInfo(0), anim);
