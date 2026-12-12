@@ -56,7 +56,7 @@ public class Detyrat : MonoBehaviour
     {
         switch (l)
         {
-            case Lloji.Monedha: return "Mblidh " + n + " monedha";
+            case Lloji.Monedha: return "Mblidh " + n + " kristale";
             case Lloji.Distanca: return "Vrapo " + n + " m";
             case Lloji.Kercime: return "Kërce " + n + " herë";
             case Lloji.Rreshqitje: return "Rrëshqit " + n + " herë";

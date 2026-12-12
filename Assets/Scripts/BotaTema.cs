@@ -6,7 +6,7 @@ public enum LlojiGrimcave { Asnje, Xixellonja, Bore, Shkendija }
 // Tema e një bote: mjegulla, ambienti, qielli, dielli/hëna, efektet e kamerës, ngjyrat e materialeve dhe grimcat.
 // E përdorin të dy: Editor-i (TempulliSetup.BuildScene e "pjek" në skenë qiellin, dritën, mjegullën dhe Volume-in)
 // dhe loja (BotaAplikuesi ngjyros materialet, ndërron ujin dhe shton grimcat kur nis skena).
-// Vlerat e paracaktuara = Tempulli mbi re (Game.unity), saktësisht si më parë.
+// Vlerat e paracaktuara = tempulli i vjetër mbi re; Game.unity tani merr temën Agimi() (shih më poshtë).
 [CreateAssetMenu(menuName = "Tempulli/Tema e botës", fileName = "Tema_Bota")]
 public class BotaTema : ScriptableObject
 {
@@ -77,4 +77,44 @@ public class BotaTema : ScriptableObject
     public bool vagon = false;
     [Tooltip("Festa e dimrit: borë mbi bordura, fenerë me fjongo, girlanda me llamba, dhurata, karamele dhe pisha me borë.")]
     public bool dimer = false;
+
+    [Header("Identiteti i ri (Ishujt e agimit)")]
+    [Tooltip("Ngjyra e flakës/dritës së fenerëve mbi shtyllat (portokalli = pishtarë zjarri si më parë).")]
+    public Color pishtarNgjyra = new Color(1f, 0.62f, 0.28f);
+    [Tooltip("Qielli, dielli, mjegulla dhe efektet zbatohen gjatë lojës (pa rindërtuar skenën).")]
+    public bool atmosferaNeLoje = false;
+    [Tooltip("Ngjyrat e rrobave të Artës (e bardhë = pa ndryshim).")]
+    public Color veshjaKryesore = Color.white;
+    public Color veshjaDyte = Color.white;
+    [Tooltip("Ngjyra e detajeve prej ari (kapakë, runa, fuqi). E bardhë = ari si më parë.")]
+    public Color ariNgjyra = Color.white;
+
+    // Bota e parë (Game.unity): "Ishujt e agimit" - ishuj guri të zbehtë që notojnë mbi re rozë në agim,
+    // bimë në ngjyrë bruz, fenerë drite të kaltër, grimca drite në ajër dhe pengesa me buzë të kaltra që shkëlqejnë.
+    // Krijohet me kod (pa skedar .asset) dhe zbatohet vetë kur nis Game.unity (BotaAplikuesi.Nise).
+    public static BotaTema Agimi()
+    {
+        var t = CreateInstance<BotaTema>();
+        t.name = "Tema_Agimi";
+        t.emri = "Ishujt e agimit";
+        t.atmosferaNeLoje = true;
+        t.mjegulla = new Color(0.98f, 0.78f, 0.80f); t.mjegullaFillim = 70f; t.mjegullaFund = 290f;
+        t.ambientQielli = new Color(0.66f, 0.62f, 0.95f); t.ambientMesi = new Color(0.98f, 0.72f, 0.74f); t.ambientToka = new Color(0.42f, 0.36f, 0.52f);
+        t.qielliNgjyra = new Color(0.62f, 0.42f, 0.86f); t.qielliToka = new Color(1f, 0.74f, 0.66f);
+        t.qielliEkspozimi = 1.05f; t.atmosfera = 1.6f; t.madhesiaDiellit = 0.09f;
+        t.dielliKendi = new Vector3(14f, 215f, 0f); t.dielliNgjyra = new Color(1f, 0.70f, 0.62f); t.dielliFuqia = 2.0f;
+        t.hijet = 0.75f; t.shkelqimLente = true;
+        t.bloom = 0.55f; t.bloomPragu = 1.05f; t.vinjeta = 0.2f; t.temperatura = 6f; t.kontrasti = 14f; t.ngopja = 14f;
+        t.ekspozimi = 0.05f; t.filtri = new Color(1f, 0.95f, 1.02f);
+        t.guri = new Color(1f, 0.90f, 0.96f); t.guriZbardhje = 0.45f; t.guriShkelqim = new Color(0.03f, 0.02f, 0.05f);
+        t.bimet = new Color(0.35f, 1.0f, 0.95f); t.ret = new Color(1.12f, 0.86f, 0.95f);
+        t.uji = LlojiUjit.Uje; t.ujiNgjyra = new Color(0.30f, 0.70f, 0.85f);
+        t.grimcat = LlojiGrimcave.Xixellonja; t.grimcatNgjyra = new Color(0.6f, 2.2f, 2.6f, 1f); t.grimcatSasia = 35f;
+        t.pishtarCdo = 3; t.pishtarDrita = 1.1f; t.pishtarNgjyra = new Color(0.35f, 0.9f, 1f);
+        t.pengesaTheks = new Color(0.4f, 1.9f, 2.4f);
+        t.veshjaKryesore = new Color(0.22f, 0.62f, 0.66f);   // bruz i errët
+        t.veshjaDyte = new Color(0.95f, 0.45f, 0.38f);       // koral
+        t.ariNgjyra = new Color(0.80f, 0.92f, 1f);           // argjend perle në vend të arit
+        return t;
+    }
 }

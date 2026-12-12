@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 public class Portali : MonoBehaviour
 {
     public int bota;                 // indeksi te Udhetimi.Botet
-    bool perdorur;
+    bool perdorur, uZgjodh;
     Transform vorbull1, vorbull2, berthama;
     Vector3 berthamaMadhesia = Vector3.one;
     ParticleSystem grimcat;
@@ -18,9 +18,15 @@ public class Portali : MonoBehaviour
     static Portali iAfert;           // portali më i afërt para Artës (për mesazhin në ekran)
     static GUIStyle stili;
     string etiketa;
+    // portalet me zgjedhje: portalet krah për krah (përfshirë këtë); kur Arta hyn në njërin, të tjerët mbyllen
+    [System.NonSerialized] public Portali[] grupi;
+    float mbyllja = 1f, hapja = 1f;
+    Vector3 v1Madhesia = Vector3.one, v2Madhesia = Vector3.one;
+    Light drita;
+    static GUIStyle stiliVogel;
     void Awake() { useGUILayout = false; }   // pa ngjarjen Layout (OnGUI thirret për çdo portal në botë)
 
-    public static Portali Krijo(Transform parent, Vector3 localPos, int bota, float gjeresia, float lartesia, Material flame)
+    public static Portali Krijo(Transform parent, Vector3 localPos, int bota, float gjeresia, float lartesia, Material flame, float triggerGjeresia = -1f)
     {
         var go = new GameObject("Portali_" + Udhetimi.Botet[bota].skena);
         go.transform.SetParent(parent, false);
@@ -28,6 +34,8 @@ public class Portali : MonoBehaviour
         var p = go.AddComponent<Portali>();
         p.bota = bota;
         p.Nderto(gjeresia, lartesia, flame);
+        // portalet krah për krah: trigger-at ndajnë hapjen saktë (pa mbivendosje), që Arta të hyjë vetëm në njërin
+        if (triggerGjeresia > 0f) { var bc = go.GetComponent<BoxCollider>(); bc.size = new Vector3(triggerGjeresia, bc.size.y, bc.size.z); }
         return p;
     }
 
@@ -59,6 +67,7 @@ public class Portali : MonoBehaviour
         vorbull2 = Quad("Portali_Vorbulla2", mid - new Vector3(0, 0, 0.05f), new Vector3(w * 0.8f, h * 0.8f, 1f), spiral2);
         berthama = Quad("Portali_Berthama", mid - new Vector3(0, 0, 0.1f), new Vector3(w * 0.35f, h * 0.35f, 1f), core);
         berthamaMadhesia = berthama.localScale;
+        v1Madhesia = vorbull1.localScale; v2Madhesia = vorbull2.localScale;
 
         // grimca që thithen drejt qendrës
         var pg = new GameObject("Portali_Grimcat");
@@ -94,6 +103,7 @@ public class Portali : MonoBehaviour
         lg.transform.SetParent(transform, false);
         lg.transform.localPosition = mid + new Vector3(0, 0, -1.5f);
         var l = lg.AddComponent<Light>();
+        drita = l;
         l.type = LightType.Point; l.color = c; l.range = 16f; l.intensity = 5f; l.shadows = LightShadows.None;
     }
 
@@ -140,7 +150,16 @@ public class Portali : MonoBehaviour
         float t = Time.time + fara;
         if (vorbull1 != null) vorbull1.localRotation = Quaternion.Euler(0, 0, t * 95f);
         if (vorbull2 != null) vorbull2.localRotation = Quaternion.Euler(0, 0, -t * 140f);
-        if (berthama != null) berthama.localScale = berthamaMadhesia * (1f + 0.1f * Mathf.Sin(t * 5f));
+        // portalet që s'u zgjodhën mbyllen (vorbulla tkurret)
+        mbyllja = Mathf.MoveTowards(mbyllja, perdorur && !uZgjodh ? 0f : 1f, Time.deltaTime * 1.5f);
+        // sfida A: vorbulla është e vogël derisa të mblidhen runat, pastaj hapet plotësisht
+        hapja = Mathf.MoveTowards(hapja, Runa.Hapur ? 1f : Mathf.Lerp(0.22f, 0.7f, Runa.Pjesa), Time.deltaTime * 1.5f);
+        if (vorbull1 != null) vorbull1.localScale = v1Madhesia * hapja;
+        if (vorbull2 != null) vorbull2.localScale = v2Madhesia * hapja;
+        if (drita != null) drita.intensity = 5f * Mathf.Lerp(0.3f, 1f, hapja);
+        if (berthama != null) berthama.localScale = berthamaMadhesia * (1f + 0.1f * Mathf.Sin(t * 5f)) * mbyllja;
+        if (mbyllja < 1f) transform.localScale = new Vector3(Mathf.Max(0.001f, mbyllja), 1f, 1f);
+        if (grupi != null && grupi.Length > 1 && grupi[0] != this) return;   // mesazhin e grupit e mban portali i parë
 
         // mesazhi në ekran: ky portal është i afërt dhe para Artës
         var pl = GameManager.Instance != null ? GameManager.Instance.player : null;
@@ -154,7 +173,20 @@ public class Portali : MonoBehaviour
     public void Hyr(PlayerController p)
     {
         if (perdorur || p == null || p.IsDead) return;
-        perdorur = true;
+        // sfida A: pa të gjitha runat portalet mbyllen dhe Arta vazhdon në këtë botë (runat e mbledhura ruhen)
+        if (!Runa.Hapur)
+        {
+            perdorur = true;
+            if (grupi != null) foreach (var g in grupi) if (g != null) g.perdorur = true;
+            if (iAfert == this) iAfert = null;
+            p.OnEvent?.Invoke("mbyllur");
+            if (Sfidat.Instance != null) Sfidat.Instance.PortaliMbyllur();
+            Runa.Ruaj();
+            return;
+        }
+        perdorur = true; uZgjodh = true;
+        Runa.Kalo();   // zbriten 5 runat e portalit; teprica ruhet për portalin pasardhës
+        if (grupi != null) foreach (var g in grupi) if (g != null) g.perdorur = true;   // të tjerët mbyllen
         if (iAfert == this) iAfert = null;
         p.OnEvent?.Invoke("portal");
         KalimiPortalit.Fillo(p, bota);
@@ -164,6 +196,7 @@ public class Portali : MonoBehaviour
     {
         if (iAfert != this || GameManager.Instance == null || !GameManager.Instance.Playing) return;
         float s = Mathf.Min(Screen.height / 720f, Screen.width / 1280f) * 1.1f;
+        if (grupi != null && grupi.Length > 1) { Zgjedhja(s); return; }
         if (stili == null) stili = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
         stili.fontSize = Mathf.RoundToInt(26 * s);
         Color c = Udhetimi.Botet[bota].ngjyra;
@@ -176,6 +209,47 @@ public class Portali : MonoBehaviour
         GUI.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), etiketa, stili);
         GUI.color = new Color(Mathf.Lerp(c.r, 1f, 0.3f), Mathf.Lerp(c.g, 1f, 0.3f), Mathf.Lerp(c.b, 1f, 0.3f), puls);
         GUI.Label(r, etiketa, stili);
+        GUI.color = old;
+    }
+
+    // portalet me zgjedhje: "ZGJIDH PORTALIN" dhe emri i botës mbi çdo portal (ndjek portalin në ekran)
+    void Zgjedhja(float s)
+    {
+        if (Event.current.type != EventType.Repaint) return;
+        var cam = Camera.main;
+        if (stili == null) stili = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+        if (stiliVogel == null) stiliVogel = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, wordWrap = true };
+        stili.fontSize = Mathf.RoundToInt(28 * s);
+        stiliVogel.fontSize = Mathf.RoundToInt(18 * s);
+        float puls = 0.8f + 0.2f * Mathf.Sin(Time.time * 6f);
+        var old = GUI.color;
+        var r = new Rect(0, Screen.height * 0.16f, Screen.width, 44 * s);
+        GUI.color = new Color(0, 0, 0, 0.7f);
+        stili.normal.textColor = Color.white;
+        GUI.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), "ZGJIDH PORTALIN", stili);
+        GUI.color = new Color(1f, 0.88f, 0.55f, puls);
+        GUI.Label(r, "ZGJIDH PORTALIN", stili);
+        if (cam != null)
+        {
+            var pl = GameManager.Instance.player;
+            Vector3 side = pl != null ? Vector3.Cross(Vector3.up, pl.Forward) : Vector3.right;
+            foreach (var g in grupi)
+            {
+                if (g == null) continue;
+                Vector3 sp = cam.WorldToScreenPoint(g.transform.position + Vector3.up * 2.2f);
+                if (sp.z <= 0f) continue;
+                Color c = Udhetimi.Botet[g.bota].ngjyra;
+                float d = pl != null ? Vector3.Dot(g.transform.position - pl.transform.position, side) : 0f;
+                string shig = d < -1f ? "←  " : d > 1f ? "  →" : "↑\n";
+                string tx = d < -1f ? shig + Udhetimi.Botet[g.bota].emri.ToUpper() : d > 1f ? Udhetimi.Botet[g.bota].emri.ToUpper() + shig : shig + Udhetimi.Botet[g.bota].emri.ToUpper();
+                var lr = new Rect(sp.x - 110 * s, Screen.height - sp.y - 30 * s, 220 * s, 60 * s);
+                lr.x = Mathf.Clamp(lr.x, 4f, Screen.width - lr.width - 4f);
+                GUI.color = new Color(0, 0, 0, 0.75f);
+                GUI.Label(new Rect(lr.x + 2, lr.y + 2, lr.width, lr.height), tx, stiliVogel);
+                GUI.color = new Color(Mathf.Lerp(c.r, 1f, 0.35f), Mathf.Lerp(c.g, 1f, 0.35f), Mathf.Lerp(c.b, 1f, 0.35f), 1f);
+                GUI.Label(lr, tx, stiliVogel);
+            }
+        }
         GUI.color = old;
     }
 
@@ -237,6 +311,7 @@ public class KalimiPortalit : MonoBehaviour
                 }
                 Udhetimi.Portale++;
                 Udhetimi.NeUdhetim = true;
+                Udhetimi.TuneliPas = true;   // sfida D: tuneli i shpejtësisë në botën e re
                 faza = 1; koha = 0f;
                 Time.timeScale = 1f;
                 nisjaAktivizimit = Time.realtimeSinceStartup;

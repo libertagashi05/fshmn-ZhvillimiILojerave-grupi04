@@ -7,7 +7,7 @@ public class SoundFX : MonoBehaviour
     const int SR = 44100;
     AudioSource sfx, music, introSrc;
     float introFade;
-    AudioClip coin, jump, slide, turn, step, die, lane, rumble, whoosh, boom, fuqi, tik;
+    AudioClip coin, jump, slide, turn, step, die, lane, rumble, whoosh, boom, fuqi, tik, patine, fryma, zemra;
     public static bool Muted;
 
     void Awake()
@@ -36,6 +36,13 @@ public class SoundFX : MonoBehaviour
         });
         // fuqia po mbaron: "tik" i lehtë si ora (çdo sekondë në 3 të fundit)
         tik = Make("tik", 0.06f, (t, i) => Env(t, 0.001f, 0.035f) * (Sin(2400f, t) * 0.6f + Sin(3700f, t) * 0.25f + Noise() * 0.15f) * 0.32f);
+        // patinat mbi akull: gërvishtje e hollë e tehut (zhurmë e lartë që shuhet)
+        patine = Make("patine", 0.24f, (t, i) => Env(t, 0.006f, 0.2f) * (Noise() * 0.55f + LowNoise(0.7f) * 0.45f) * (0.8f + 0.2f * Mathf.Sin(t * 520f)) * 0.2f);
+        // frymëmarrja e rëndë kur Arta lodhet
+        fryma = Make("fryma", 0.42f, (t, i) => Mathf.Sin(Mathf.PI * t / 0.42f) * LowNoise(0.12f) * 0.75f);
+        // zemra: dy goditje të ulëta (lub-dub)
+        zemra = Make("zemra", 0.5f, (t, i) =>
+            Sin(58f - 22f * t, t) * Env(t, 0.003f, 0.16f) * 0.7f + (t > 0.19f ? Sin(50f, t - 0.19f) * Env(t - 0.19f, 0.003f, 0.13f) * 0.45f : 0f));
         music.clip = MakeMusic();
         introSrc = gameObject.AddComponent<AudioSource>();
         introSrc.playOnAwake = false;
@@ -116,9 +123,10 @@ public class SoundFX : MonoBehaviour
         {
             "coin" => coin, "jump" => jump, "slide" => slide, "turn" => turn,
             "step" => step, "die" => die, "lane" => lane,
-            "rumble" => rumble, "whoosh" => whoosh, "boom" => boom, "fuqi" => fuqi, "tik" => tik, _ => null
+            "rumble" => rumble, "whoosh" => whoosh, "boom" => boom, "fuqi" => fuqi, "tik" => tik,
+            "patine" => patine, "fryma" => fryma, "zemra" => zemra, _ => null
         };
-        if (c != null) sfx.PlayOneShot(c, what == "step" ? 0.5f : 1f);
+        if (c != null) sfx.PlayOneShot(c, what == "step" ? 0.5f : what == "patine" ? 0.55f : what == "fryma" ? 0.6f : what == "zemra" ? 0.85f : 1f);
     }
 
     public void SetMusic(bool on)

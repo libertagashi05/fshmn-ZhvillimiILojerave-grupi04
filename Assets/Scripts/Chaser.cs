@@ -62,12 +62,23 @@ public class Chaser : MonoBehaviour
 
         if (!player.IsDead)
         {
-            trail.Add((player.transform.position, player.Distance));
+            // pika e re vetëm kur Arta ka lëvizur (kur fshihet në strehë, gjurma nuk mbushet me pika të njëjta)
+            if (trail.Count == 0 || player.Distance - trail[trail.Count - 1].d > 0.02f) trail.Add((player.transform.position, player.Distance));
             // hiq pikat e vjetra me grupe (RemoveAt(0) zhvendoste 600 elemente në çdo frame)
             if (trail.Count > 700) trail.RemoveRange(0, 100);
             // pas një pengimi rojtari afrohet (si në Temple Run), pastaj mbetet sërish pas
             bool stumbled = Time.time - player.LastStumbleTime < 5f;
-            gap = Mathf.MoveTowards(gap, stumbled ? 4.5f : 16f, Time.deltaTime * (stumbled ? 7f : 2.2f));
+            float deshira = stumbled ? 4.5f : 16f, ritmi = stumbled ? 7f : 2.2f;
+            // Arta e lodhur: rojtari afrohet gjithnjë e më shumë; pa frymë fare, i merr frymën nga qafa
+            var lo = player.Lodhja;
+            if (lo != null && lo.Lodhur > 0f)
+            {
+                deshira = Mathf.Min(deshira, Mathf.Lerp(16f, 3.2f, lo.Lodhur) - 1.2f * lo.Rraskapitje01);
+                ritmi = Mathf.Max(ritmi, 3.5f);
+            }
+            // Arta u fsheh: rojtari humb gjurmët dhe kthehet pas, duke kërkuar
+            if (player.Fshehur) { deshira = 42f; ritmi = 9f; }
+            gap = Mathf.MoveTowards(gap, deshira, Time.deltaTime * ritmi);
         }
         else gap = Mathf.MoveTowards(gap, 1.6f, Time.deltaTime * 14f);
 

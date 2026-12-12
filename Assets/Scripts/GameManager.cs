@@ -8,6 +8,9 @@ using UnityEngine.InputSystem;
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
+    // emri i lojës që shfaqet te menuja dhe te hyrja kinematike (një vend i vetëm për ta ndryshuar)
+    public const string Titulli = "ISHUJT E AGIMIT";
+    public const string Nentitulli = "Arta dhe kristalet e dritës";
     public PlayerController player;
     public CameraFollow cam;
     public bool Playing => state == State.Playing;
@@ -45,6 +48,7 @@ public class GameManager : MonoBehaviour
         // cilësia e grafikës (laptopë të dobët): zbatohet para se TrackSpawner të ndërtojë shtegun
         Cilesia.ZbatoSkenen();
         gameObject.AddComponent<CilesiaMatesi>();
+        gameObject.AddComponent<Pasqyrimet>();   // pasqyrime në kohë reale (vetëm cilësia e lartë)
         // Telefoni: 60 FPS (parazgjedhja atje është 30).
         // PC: pa kufi me "gjumë" - ritmin e jep VSync-u i cilësisë PC (i sinkronizuar me monitorin).
         // targetFrameRate = 60 pa VSync në Windows jepte frame të parregullta 17/33 ms (~52 FPS me dridhje),
@@ -64,11 +68,16 @@ public class GameManager : MonoBehaviour
     {
         if (player != null) player.OnEvent += e =>
         {
-            sound.Play(e == "stumble" ? "lane" : e == "smash" ? "boom" : e == "portal" ? "whoosh" : e == "gati" ? "fuqi" : e == "detyre" ? "whoosh" : e);
+            sound.Play(e == "stumble" ? "lane" : e == "smash" ? "boom" : e == "portal" ? "whoosh" : e == "gati" ? "fuqi" : e == "detyre" ? "whoosh"
+                : e == "fshehje" ? "slide" : e == "doli" ? "whoosh" : e == "step" && player.Patina ? "patine" : e == "shtytje" ? "patine"
+                : e == "runa" ? "coin" : e == "runat_plot" ? "fuqi" : e == "mbyllur" ? "boom" : e == "tunel" ? "whoosh" : e == "tunel_fund" ? "fuqi"
+                : e == "ulerime" ? "rumble" : e == "kristal" ? "boom" : e == "bubullime" ? "boom" : e == "moti" ? "whoosh" : e);
             if (cam == null) return;
             if (e == "die") cam.Shake(0.35f);
             else if (e == "stumble") cam.Shake(0.2f);
             else if (e == "smash") cam.Shake(0.25f);
+            else if (e == "tunel" || e == "mbyllur" || e == "kristal") cam.Shake(0.15f);
+            else if (e == "bubullime") cam.Shake(0.08f);
             else if (e == "land") cam.Land();
         };
         // "Luaj sërish" ose erdhi nga një portal: pa menu dhe pa hyrje, vrapi vazhdon menjëherë
@@ -174,10 +183,11 @@ public class GameManager : MonoBehaviour
 
     void Steps()
     {
-        if (player == null || player.IsDead || player.vagon || player.NeAkull) return;   // në vagon s'ka hapa
+        if (player == null || player.IsDead || player.vagon || player.NeAkull || player.Fshehur || player.PatinaPoze) return;   // në vagon (dhe në strehë) s'ka hapa
         if (!player.IsGrounded) return;   // pa GetComponent në çdo frame
         stepTimer -= Time.deltaTime;
-        if (stepTimer <= 0) { sound.Play("step"); stepTimer = 3.2f / Mathf.Max(player.Speed, 1f); }
+        // patinat (bota e akullit): gërvishtje e tehut në vend të hapit
+        if (stepTimer <= 0) { sound.Play(player.Patina ? "patine" : "step"); stepTimer = 3.2f / Mathf.Max(player.Speed, 1f); }
     }
 
     void Resume() { state = State.Playing; Time.timeScale = 1; sound.SetMusic(true); ndalurNgaFokusi = false; }
@@ -230,10 +240,10 @@ public class GameManager : MonoBehaviour
     {
         if (title == null)
         {
-            panelTex = Tex(new Color(0.08f, 0.06f, 0.03f, 0.78f));
-            btnTex = Tex(new Color(0.55f, 0.38f, 0.12f, 0.95f));
-            btnHover = Tex(new Color(0.75f, 0.55f, 0.18f, 1f));
-            goldTex = Tex(new Color(1f, 0.78f, 0.2f));
+            panelTex = Tex(new Color(0.07f, 0.07f, 0.17f, 0.82f));
+            btnTex = Tex(new Color(0.86f, 0.40f, 0.38f, 0.95f));
+            btnHover = Tex(new Color(1f, 0.54f, 0.46f, 1f));
+            goldTex = Tex(HudStili.Ari);
             title = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
             big = new GUIStyle(title);
             label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
@@ -244,8 +254,8 @@ public class GameManager : MonoBehaviour
             hudPiket = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleRight, fontStyle = FontStyle.Bold, clipping = TextClipping.Overflow };
             hudMonedha = new GUIStyle(hudPiket);
             hudDistSt = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, fontStyle = FontStyle.Bold };
-            button = new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.Bold };
-            button.normal.background = btnTex; button.hover.background = btnHover; button.active.background = btnHover;
+            // butonat vizatohen vetë (koral me cepa të rrumbullakët, shih Button); stili i butonit vetëm tekst
+            button = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             panelStyle = new GUIStyle(GUI.skin.box);
             panelStyle.normal.background = panelTex;
             paperTex = Tex(new Color(0.97f, 0.95f, 0.9f));
@@ -260,30 +270,43 @@ public class GameManager : MonoBehaviour
         big.fontSize = Mathf.RoundToInt(40 * s);
         label.fontSize = Mathf.RoundToInt(22 * s);
         small.fontSize = Mathf.RoundToInt(15 * s);
-        small.normal.textColor = new Color(1f, 0.7f, 0.6f);
+        small.normal.textColor = HudStili.Korali;
         hud.fontSize = Mathf.RoundToInt(26 * s);
         hudMes.fontSize = Mathf.RoundToInt(32 * s);
         hudMesVogel.fontSize = Mathf.RoundToInt(19 * s);
         hudMes.normal.textColor = Color.white;
-        hudMesVogel.normal.textColor = new Color(1f, 0.88f, 0.6f);
+        hudMesVogel.normal.textColor = new Color(0.75f, 0.95f, 1f);
         hudPiket.fontSize = Mathf.RoundToInt(30 * s); hudPiket.normal.textColor = Color.white;
-        hudMonedha.fontSize = Mathf.RoundToInt(24 * s); hudMonedha.normal.textColor = new Color(1f, 0.92f, 0.72f);
+        hudMonedha.fontSize = Mathf.RoundToInt(24 * s); hudMonedha.normal.textColor = new Color(0.78f, 0.97f, 1f);
         hudDistSt.fontSize = Mathf.RoundToInt(15 * s); hudDistSt.normal.textColor = new Color(0.8f, 0.85f, 0.95f);
         button.fontSize = Mathf.RoundToInt(26 * s);
-        Color gold = new Color(1f, 0.85f, 0.45f);
-        title.normal.textColor = gold; big.normal.textColor = gold;
-        label.normal.textColor = new Color(0.95f, 0.92f, 0.85f);
+        Color drita = new Color(0.72f, 0.96f, 1f);
+        title.normal.textColor = drita; big.normal.textColor = drita;
+        label.normal.textColor = new Color(0.93f, 0.92f, 1f);
         hud.normal.textColor = Color.white;
         button.normal.textColor = button.hover.textColor = button.active.textColor = Color.white;
     }
 
-    bool Button(Rect r, string text) => GUI.Button(r, text, button);
+    // buton koral me cepa të rrumbullakët (më i çelët kur miu është sipër)
+    bool Button(Rect r, string text)
+    {
+        if (Event.current.type == EventType.Repaint)
+        {
+            float rr = r.height * 0.5f;
+            bool siper = r.Contains(Event.current.mousePosition);
+            GUI.DrawTexture(new Rect(r.x, r.y + 3f, r.width, r.height), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(0f, 0f, 0f, 0.3f), 0f, rr);
+            Color c = siper ? new Color(1f, 0.56f, 0.47f, 1f) : new Color(0.88f, 0.40f, 0.38f, 0.96f);
+            GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, c, 0f, rr);
+            GUI.DrawTexture(new Rect(r.x + rr * 0.5f, r.y + 3f, r.width - rr, r.height * 0.35f), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(1f, 1f, 1f, 0.14f), 0f, rr * 0.4f);
+        }
+        return GUI.Button(r, text, button);
+    }
 
     // sfond gjysmë i tejdukshëm me cepa të rrumbullakët dhe vijë e hollë ari
     static void Sfond(Rect r, float s)
     {
         GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(0f, 0f, 0f, 0.32f), 0f, 14f * s);
-        GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(1f, 0.82f, 0.4f, 0.35f), 1.5f * s, 14f * s);
+        GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(HudStili.Ari.r, HudStili.Ari.g, HudStili.Ari.b, 0.35f), 1.5f * s, 14f * s);
     }
 
     // tekst me hije, që lexohet mbi çdo sfond
@@ -339,13 +362,13 @@ public class GameManager : MonoBehaviour
             var pr = new Rect(W - HudStili.DjathtasI - 14 * s - pw, HudStili.LartI + 14 * s, pw, ph);
             HudStili.Panel(pr);
             HudStili.Tekst(new Rect(pr.x + 14 * s, pr.y + 9 * s, pw - 28 * s, 40 * s), hudScoreText, hudPiket, s);
-            GUI.DrawTexture(new Rect(pr.x + 14 * s, pr.y + 52 * s, pw - 28 * s, 1.5f * s), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(1f, 0.85f, 0.5f, 0.35f), 0f, 0f);
+            GUI.DrawTexture(new Rect(pr.x + 14 * s, pr.y + 52 * s, pw - 28 * s, 1.5f * s), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(HudStili.Ari.r, HudStili.Ari.g, HudStili.Ari.b, 0.35f), 0f, 0f);
             float mi = 26 * s;
             GUI.DrawTexture(new Rect(pr.xMax - 14 * s - mi, pr.y + 59 * s, mi, mi), HudStili.Monedha);
             HudStili.Tekst(new Rect(pr.x + 14 * s, pr.y + 55 * s, pw - 28 * s - mi - 8 * s, 34 * s), hudCoinsText, hudMonedha, s);
             HudStili.Tekst(new Rect(pr.x + 16 * s, pr.y + 55 * s, pw * 0.5f, 34 * s), hudDistText, hudDistSt, s * 0.6f);
             HudPoshte = pr.yMax;
-            // butoni i pauzës: gur i rrumbullakët me dy vija ari (prekje ose klikim)
+            // butoni i pauzës: disk xhami me dy vija drite (prekje ose klikim)
             float pR = 34 * s;
             var pc = new Vector2(W - HudStili.DjathtasI - 16 * s - pR, H - HudStili.PoshteI - 16 * s - pR);
             if (Event.current.type == EventType.Repaint)
@@ -363,10 +386,11 @@ public class GameManager : MonoBehaviour
 
         if (state == State.Menu)
         {
-            GUI.Box(panel, GUIContent.none, panelStyle);
-            GUI.Label(new Rect(panel.x, panel.y + 20 * s, panel.width, 80 * s), "TEMPULLI I HUMBUR", title);
+            HudStili.Panel(panel);
+            GUI.Label(new Rect(panel.x, panel.y + 12 * s, panel.width, 70 * s), Titulli, title);
+            GUI.Label(new Rect(panel.x, panel.y + 70 * s, panel.width, 30 * s), Nentitulli, small);
             GUI.Label(new Rect(panel.x + 30 * s, panel.y + 105 * s, panel.width - 60 * s, 90 * s),
-                "Vrapo nga rojtari prej guri dhe mblidh arin e tempullit!\n← →  anohu / kthehu     ↑  kërce     ↓  rrëshqit", label);
+                "Vrapo mbi ishujt që notojnë mbi re dhe mblidh kristalet e dritës!\n← →  anohu / kthehu     ↑  kërce     ↓  rrëshqit\nKur lodhesh, fshihu te streha me dritë jeshile anash shtegut", label);
             GUI.Label(new Rect(panel.x, panel.y + 195 * s, panel.width, 40 * s), "Rekordi: " + best, label);
             if (Button(new Rect(bx, panel.y + 245 * s, bw, bh), "LUAJ")) BeginIntro();
             // fuqia që ndez matësi (dy prekje kur mbushet): kliko për ta ndërruar
@@ -380,7 +404,7 @@ public class GameManager : MonoBehaviour
         }
         else if (state == State.Paused)
         {
-            GUI.Box(panel, GUIContent.none, panelStyle);
+            HudStili.Panel(panel);
             GUI.Label(new Rect(panel.x, panel.y + 40 * s, panel.width, 80 * s), "PAUZË", title);
             if (ndalurNgaFokusi)
                 GUI.Label(new Rect(panel.x + 20 * s, panel.y + 112 * s, panel.width - 40 * s, 60 * s),
@@ -391,12 +415,12 @@ public class GameManager : MonoBehaviour
         }
         else if (state == State.Over)
         {
-            GUI.Box(panel, GUIContent.none, panelStyle);
+            HudStili.Panel(panel);
             GUI.Label(new Rect(panel.x, panel.y + 20 * s, panel.width, 80 * s), "TË KAPI!", title);
             bool record = Score >= best && Score > 0;
             GUI.Label(new Rect(panel.x, panel.y + 105 * s, panel.width, 50 * s), "Pikët: " + Score + (record ? "   ★ REKORD I RI" : ""), big);
             GUI.Label(new Rect(panel.x, panel.y + 160 * s, panel.width, 70 * s),
-                "Distanca: " + Mathf.FloorToInt(player.TotalDistance) + " m     Monedha: " + player.Coins + "\nRekordi: " + best, label);
+                "Distanca: " + Mathf.FloorToInt(player.TotalDistance) + " m     Kristale: " + player.Coins + "\nRekordi: " + best, label);
             GUI.Label(new Rect(panel.x + 10 * s, panel.y + 222 * s, panel.width - 20 * s, 30 * s), player.DeathReason, small);
             if (Button(new Rect(bx, panel.y + 255 * s, bw, bh), "LUAJ SËRISH")) Restart(true);
             if (Button(new Rect(bx, panel.y + 325 * s, bw, bh), "MENUJA")) Restart(false);

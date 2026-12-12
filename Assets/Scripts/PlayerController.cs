@@ -8,6 +8,8 @@ using UnityEngine.InputSystem;
 // Shtyp ← → (ose rrëshqit gishtin) para kthesës: kthesa ruhet dhe bëhet saktë në cep.
 // ↑ / W / Space / gishti lart: kërcen. ↓ / S / gishti poshtë: rrëshqet (në ajër: bie shpejt).
 // Përplasje anash = pengohet (rojtari afrohet); dy pengime radhazi ose përplasje ballore = fund.
+// Lodhja: Arta lodhet duke vrapuar (Lodhja.cs); kur hyn e lodhur në një strehë anash shtegut (Streha.cs) fshihet dhe pushon.
+// Bota e akullit: Arta vrapon me patina (Patinat.cs): rrëshqitje anash më e butë dhe lëkundje si në patinazh.
 // Vendoset te: GameObject "Lojtari" (me CharacterController). Referencat: animator (Arta), splash, dust, sparkle.
 [RequireComponent(typeof(CharacterController))]
 public class PlayerController : MonoBehaviour
@@ -49,6 +51,18 @@ public class PlayerController : MonoBehaviour
     public bool InWater { get; private set; }
     public bool IsSliding => slideTimer > 0;
     public bool IsGrounded => cc != null && cc.enabled && cc.isGrounded;
+    public Lodhja Lodhja { get; private set; }
+    public bool Fshehur => streha != null;                 // Arta është ulur brenda një strehe
+    public float DoliKoha { get; private set; } = -100f;   // kur doli nga streha e fundit (Chaser)
+    public float LateralVel => lateralVel;
+    [System.NonSerialized] public bool Patina;             // bota e akullit: Arta ka patina (Patinat.cs)
+    [System.NonSerialized] public bool PatinaPoze;         // poza e patinazhit po zëvendëson vrapin (Patinat.cs)
+    // Arta po vrapon normalisht në tokë (jo kërcim, rrëshqitje, kthesë, pengim, strehë...): aty patinat bëjnë patinazh
+    public bool VrapNeToke => animator != null && !IsDead && zip == null && streha == null && !vagon && cc.isGrounded
+                              && slideTimer <= 0f && !neAkull && vy <= 0.5f && NeGjendje(H_Vrapi);
+    [Tooltip("Arta fshihet në strehë vetëm kur fryma është nën këtë (kur s'është e lodhur, vazhdon vrapin).")]
+    [Range(0f, 1f)] public float pragFshehjes = 0.85f;
+    public float fshehjaMin = 1.0f, fshehjaMax = 3.4f;
     public float LastStumbleTime { get; private set; } = -100f;
     public System.Action<string> OnEvent;
     public string DeathReason { get; private set; } = "";
@@ -92,6 +106,11 @@ public class PlayerController : MonoBehaviour
     public bool NeSalto => neSalto;
     public bool NeAkull => neAkull;
     float vagonNgri;
+    // streha (vendi ku Arta fshihet)
+    Streha streha;
+    float fshehurKoha;
+    // patinat: faza e lëkundjes dhe përkulja përpara
+    float patinaPerkulje;
 
     // hash-et e parametrave të Animator-it (llogariten një herë, jo me string në çdo frame)
     static readonly int A_FromSlide = Animator.StringToHash("FromSlide"), A_Sliding = Animator.StringToHash("Sliding"),
@@ -114,6 +133,8 @@ public class PlayerController : MonoBehaviour
         Fuqite.player = this;
         gameObject.AddComponent<MatesiFuqise>().player = this;   // matësi i fuqisë: monedhat e mbushin, dy prekje e ndezin
         gameObject.AddComponent<Detyrat>().player = this;        // detyrat sipër ekranit
+        Lodhja = gameObject.AddComponent<Lodhja>();              // fryma: lodhet duke vrapuar, pushon në strehë
+        Lodhja.player = this;
         GroundY = transform.position.y;
         if (animator) modelBase = animator.transform.localRotation;
 #if ENABLE_INPUT_SYSTEM
@@ -153,6 +174,7 @@ public class PlayerController : MonoBehaviour
         }
         var spawner = TrackSpawner.Instance;
         if (zip != null) { ZipUpdate(dt); return; }
+        if (streha != null) { FshehjaUpdate(dt); return; }
 
         ReadInput(out bool left, out bool right, out float axis, out bool jump, out bool slide);
         // gjatë vrapit të shpejtë kthesat dhe gropat merren vetë (si autopiloti)
@@ -187,6 +209,8 @@ public class PlayerController : MonoBehaviour
 
         // ---- lëvizja anash: caku lëviz me A/D, trupi e ndjek butë ----
         lateralTarget = Mathf.Clamp(lateralTarget + axis * tiltSpeed * dt, -maxLateral, maxLateral);
+        // stuhia (Moti.cs): era e shtyn Artën anash, lojtari duhet ta kundërshtojë
+        if (Moti.Era != 0f) lateralTarget = Mathf.Clamp(lateralTarget + Moti.Era * dt, -maxLateral, maxLateral);
 
         // ---- toka, kërcimi (me coyote time dhe buffer), rrëshqitja ----
         bool grounded = cc.isGrounded;
@@ -274,8 +298,14 @@ public class PlayerController : MonoBehaviour
         // ---- lëvizja ----
         Vector3 side = Vector3.Cross(Vector3.up, lineDir);
         float lateral = Vector3.Dot(transform.position - lineOrigin, side);
-        float newLat = Mathf.SmoothDamp(lateral, lateralTarget, ref lateralVel, lateralSmoothTime, laneChangeSpeed, dt);
+        // me patina Arta rrëshqet anash më butë (inerci si mbi akull)
+        float newLat = Mathf.SmoothDamp(lateral, lateralTarget, ref lateralVel, Patina ? lateralSmoothTime * 2.2f : lateralSmoothTime, laneChangeSpeed, dt);
         float speedHere = (InWater ? Speed * 0.9f : Speed) * Fuqite.SpeedMul;
+        if (Lodhja != null) speedHere *= Lodhja.ShpejtesiaMul;   // e lodhur: më ngadalë
+        speedHere *= Sfidat.TuneliMul;                           // tuneli i shpejtësisë pas portalit
+        // sapo del nga streha: nis nga pothuajse në vend dhe përshpejton butë
+        float dalja = Mathf.Clamp01((Time.time - DoliKoha) / 1.2f);
+        if (dalja < 1f) speedHere *= Mathf.Lerp(0.25f, 1f, dalja * (2f - dalja));
         if (teposhte)
         {
             speedHere *= 1.25f;
@@ -301,7 +331,9 @@ public class PlayerController : MonoBehaviour
         {
             float s01 = Mathf.Clamp01((Speed - startSpeed) / Mathf.Max(0.01f, maxSpeed - startSpeed));
             animator.SetFloat(A_Speed, Speed);
-            animator.SetFloat(A_RunSpeed, Mathf.Lerp(1f, 1.15f, s01));
+            // e lodhur: hapa më të rëndë; me patina: hapa më të gjatë (rrëshqitje)
+            float ritmi = Mathf.Lerp(1f, 1.15f, s01) * (Lodhja != null ? 1f - 0.12f * Lodhja.Lodhur : 1f) * (Patina ? 0.82f : 1f);
+            animator.SetFloat(A_RunSpeed, ritmi);
             animator.SetFloat(A_VelY, grounded && vy < 0f ? 0f : vy);
             animator.SetBool(A_Grounded, grounded);
             animator.SetBool(A_Sliding, slideTimer > 0);
@@ -337,8 +369,22 @@ public class PlayerController : MonoBehaviour
         if (!animator) return;
         float target = (IsDead || zip != null) ? 0f : Mathf.Clamp(-lateralVel / laneChangeSpeed, -1f, 1f) * leanAngle;
         if (vagon && !IsDead) target = -prirja * (kaVagon ? 8f : 24f);   // vagoni: Arta anohet fort jashtë vagonit
+        // patinat: trupi lëkundet djathtas-majtas me çdo shtytje këmbe (në ritëm me vrapin) dhe përkulet pak përpara
+        float perkulje = 0f, kthim = 0f;
+        if (Patina && !PatinaPoze && !IsDead && zip == null && streha == null && !vagon)
+        {
+            var info = animator.GetCurrentAnimatorStateInfo(0);
+            if (info.shortNameHash == H_Vrapi && cc.isGrounded && slideTimer <= 0f)
+            {
+                float faza = info.normalizedTime * Mathf.PI * 2f;
+                target += Mathf.Sin(faza) * 7f;
+                kthim = Mathf.Sin(faza) * 9f;
+                perkulje = 9f;
+            }
+        }
+        patinaPerkulje = Mathf.Lerp(patinaPerkulje, perkulje, 1f - Mathf.Exp(-6f * Time.deltaTime));
         leanNow = Mathf.Lerp(leanNow, target, 1f - Mathf.Exp(-10f * Time.deltaTime));
-        animator.transform.localRotation = Quaternion.Euler(0, vagon ? 0f : -leanNow * 0.6f, leanNow) * modelBase;
+        animator.transform.localRotation = Quaternion.Euler(patinaPerkulje, vagon ? 0f : -leanNow * 0.6f + kthim * (patinaPerkulje / 9f), leanNow) * modelBase;
     }
 
     // ---------------- vagoni ----------------
@@ -430,6 +476,77 @@ public class PlayerController : MonoBehaviour
         OnEvent?.Invoke("turn");
     }
 
+    // ---------------- streha: Arta fshihet dhe pushon ----------------
+    // thirret nga trigger-i i strehës; Arta fshihet vetëm kur është e lodhur, në tokë dhe pa fuqinë e vrapit
+    void Fshihu(Streha st)
+    {
+        if (st == null || st.perdorur || streha != null || IsDead || vagon || zip != null) return;
+        if (Lodhja == null || !Lodhja.Aktive || Lodhja.Fryma >= pragFshehjes) return;
+        if (Fuqite.Vrapon || !cc.isGrounded || vy > 0.5f) return;
+        streha = st; st.perdorur = true;
+        fshehurKoha = 0f;
+        pendingTurn = 0; jumpBufferTimer = 0f; vy = -2f;
+        slideTimer = 0f; SetHeight(baseHeight);
+        if (animator)
+        {
+            animator.SetBool(A_Sliding, false);
+            animator.ResetTrigger(A_Jump); animator.ResetTrigger(A_Slide); animator.ResetTrigger(A_Salto);
+            neSalto = false;
+            if (kaVagonUlur) animator.CrossFadeInFixedTime(H_VagonUlur, 0.25f);   // ulet me duar mbi kokë (Mixamo)
+            else animator.CrossFadeInFixedTime("Rreshqitja", 0.2f);
+        }
+        if (sparkle) { sparkle.transform.position = st.Qendra + Vector3.up * 0.3f; sparkle.Emit(14); }
+        OnEvent?.Invoke("fshehje");
+    }
+
+    void FshehjaUpdate(float dt)
+    {
+        fshehurKoha += dt;
+        SetSplash(false);
+        // Arta ngadalësohet butë dhe ulet në qendër të strehës, pak e kthyer nga muri
+        Vector3 side = Vector3.Cross(Vector3.up, lineDir);
+        Vector3 cel = streha.Qendra;
+        float lat = Mathf.Clamp(Vector3.Dot(cel - lineOrigin, side), -maxLateral, maxLateral);
+        Vector3 p = transform.position;
+        Vector3 deshira = lineOrigin + lineDir * Vector3.Dot(cel - lineOrigin, lineDir) + side * lat;
+        Vector3 d = deshira - p; d.y = 0f;
+        Vector3 hap = d * (1f - Mathf.Exp(-5f * dt));
+        Vector3 before = p;
+        cc.Move(hap + Vector3.up * -2f * dt);
+        Distance += Mathf.Max(0f, Vector3.Dot(transform.position - before, lineDir));
+        lateralTarget = lat; lateralVel = 0f;
+        Quaternion kthim = Quaternion.AngleAxis(streha.ana * 32f, Vector3.up) * Quaternion.LookRotation(lineDir);
+        transform.rotation = Quaternion.Slerp(transform.rotation, kthim, 1f - Mathf.Exp(-6f * dt));
+        if (animator)
+        {
+            animator.SetBool(A_Grounded, true); animator.SetFloat(A_VelY, 0f); animator.SetBool(A_Sliding, false);
+            int h = kaVagonUlur ? H_VagonUlur : Animator.StringToHash("Rreshqitja");
+            if (!NeGjendje(h)) animator.CrossFadeInFixedTime(h, 0.2f);
+        }
+        // del: me ↑ / anash (pas pak pushimi), kur fryma mbushet, ose pas kohës maksimale
+        ReadInput(out bool left, out bool right, out _, out bool jump, out _);
+        bool plot = Lodhja == null || Lodhja.Fryma >= 0.999f;
+        if (fshehurKoha >= fshehjaMax || (fshehurKoha >= fshehjaMin && (jump || left || right || plot))) Dil();
+    }
+
+    void Dil()
+    {
+        if (streha == null) return;
+        streha = null;
+        DoliKoha = Time.time;
+        airTime = 0f; wasGrounded = true;
+        if (animator && !IsDead) animator.CrossFadeInFixedTime(H_Vrapi, 0.3f);
+        OnEvent?.Invoke("doli");
+    }
+
+    // fryma mbaroi krejt dhe Arta nuk pushoi: rojtari e kap (Lodhja)
+    public void Rraskapitet()
+    {
+        if (IsDead) return;
+        DeathReason = "u lodh dhe rojtari e kapi (fshihu në strehë për të marrë frymë)";
+        Die();
+    }
+
     // ---------------- litari ----------------
     void StartZip(TrackSpawner.Zipline z)
     {
@@ -475,7 +592,7 @@ public class PlayerController : MonoBehaviour
         switch (e)
         {
             case "step":
-                if (!cc.isGrounded || slideTimer > 0) return;
+                if (!cc.isGrounded || slideTimer > 0 || PatinaPoze) return;   // patinazhi: pa hapa vrapi
                 if (InWater) { if (splash) splash.Emit(6); }
                 else if (dust) dust.Emit(1);
                 OnEvent?.Invoke("step");
@@ -735,6 +852,21 @@ public class PlayerController : MonoBehaviour
         if (portali != null) portali.Hyr(this);
         var guri = other.GetComponent<PengeseAnash>();
         if (guri != null && vagon) GuriAnash(other, guri);
+        var st = other.GetComponent<Streha>();
+        if (st != null) Fshihu(st);
+        var runa = other.GetComponent<Runa>();
+        if (runa != null) runa.Merre(this);
+    }
+
+    // shpërblim (tuneli i shpejtësisë, Sfidat)
+    public void ShtoMonedha(int sa) { if (!IsDead && sa > 0) Coins += sa; }
+
+    // streha: nëse Arta hyri në ajër (pas kërcimit), fshihet sapo prek tokën brenda saj
+    void OnTriggerStay(Collider other)
+    {
+        if (streha != null || IsDead) return;
+        var st = other.GetComponent<Streha>();
+        if (st != null) Fshihu(st);
     }
 
     // marrja e monedhës (nga prekja ose nga magneti)
@@ -756,6 +888,7 @@ public class PlayerController : MonoBehaviour
         if (IsDead) return;
         IsDead = true;
         if (zip != null) { zip = null; cc.enabled = true; }
+        streha = null;
         SetSplash(false);
         if (animator)
         {

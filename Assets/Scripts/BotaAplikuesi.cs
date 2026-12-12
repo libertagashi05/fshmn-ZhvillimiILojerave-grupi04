@@ -1,5 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
 
 // Zbaton temën e botës kur nis skena (vendoset nga "Tempulli > Ndërto botët" te objekti "Loja" i çdo bote):
 //  - ngjyros kopje të materialeve të shtegut, natyrës, reve dhe rojtarit (materialet origjinale nuk preken)
@@ -7,6 +10,8 @@ using UnityEngine;
 //  - grimca në ajër rreth Artës: xixëllonja, borë ose shkëndija që ngrihen
 //  - pishtarë më të shpeshtë / më të fortë
 // Qielli, dielli, mjegulla dhe Volume janë "pjekur" në skenë nga Editor-i (TempulliSetup.BuildScene).
+// Game.unity (bota e parë) merr vetë temën BotaTema.Agimi() kur ngarkohet (Nise më poshtë): aty qielli, dielli,
+// mjegulla dhe efektet zbatohen gjatë lojës (atmosferaNeLoje), që të mos duhet rindërtuar skena.
 [DefaultExecutionOrder(-200)]   // para TrackSpawner-it dhe Rojtarit, që ata të marrin materialet e reja
 public class BotaAplikuesi : MonoBehaviour
 {
@@ -18,14 +23,45 @@ public class BotaAplikuesi : MonoBehaviour
     readonly Dictionary<Material, Material> kopjet = new Dictionary<Material, Material>();
     readonly List<Material> teKrijuara = new List<Material>();
 
-    void Awake()
+    // ---------- bota e parë: "Ishujt e agimit" ----------
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void Regjistro()
     {
-        if (tema == null) return;
+        SceneManager.sceneLoaded -= SkenaUNgarkua;
+        SceneManager.sceneLoaded += SkenaUNgarkua;
+    }
+
+    // thirret pas Awake-ve të skenës dhe para Start-eve (TrackSpawner-i, rojtari dhe Moti marrin vlerat e reja)
+    static void SkenaUNgarkua(Scene sk, LoadSceneMode m)
+    {
+        if (sk.name != "Game" || FindAnyObjectByType<BotaAplikuesi>() != null || FindAnyObjectByType<TrackSpawner>() == null) return;
+        var a = new GameObject("Tema_Agimi").AddComponent<BotaAplikuesi>();
+        a.temaEKrijuar = true;
+        a.tema = BotaTema.Agimi();
+        a.Apliko();
+    }
+
+    bool aplikuar, temaEKrijuar;
+    GameObject vellimi;
+    Material qielliKopje;
+
+    void Awake() { if (tema != null) Apliko(); }
+
+    public void Apliko()
+    {
+        if (tema == null || aplikuar) return;
+        aplikuar = true;
+        Pishtari.Ngjyra = tema.pishtarNgjyra;
+        if (tema.atmosferaNeLoje) Atmosfera();
         spawner = FindAnyObjectByType<TrackSpawner>();
         player = FindAnyObjectByType<PlayerController>();
         if (spawner != null) Materialet();
         Uji();
         Grimcat();
+        Veshja();
+        // bota e akullit: Arta vrapon me patina (çizme të bardha me teh argjendi, gjurmë dhe ashkla akulli)
+        if ((tema.uji == LlojiUjit.Akull || tema.teposhteAkulli) && !tema.vagon && player != null && player.GetComponent<Patinat>() == null)
+            player.gameObject.AddComponent<Patinat>().player = player;
         // vagoni (bota e varrit): Arta udhëton mbi shina
         if (tema.vagon && player != null)
         {
@@ -52,6 +88,7 @@ public class BotaAplikuesi : MonoBehaviour
         }
         s.leaves = Kopje(s.leaves, b); s.moss = Kopje(s.moss, b); s.grass = Kopje(s.grass, b);
         s.bark = Kopje(s.bark, dru); s.barkTex = Kopje(s.barkTex, dru); s.wood = Kopje(s.wood, dru);
+        if (tema.ariNgjyra != Color.white) s.gold = Kopje(s.gold, tema.ariNgjyra, 0.6f);
         s.cloud = Kopje(s.cloud, r); s.cloudPuff = Kopje(s.cloudPuff, r); s.cloudBase = Kopje(s.cloudBase, r);
 
         // natyra nga Blender (shkëmbinj, pemë, shkurre): materialet e saj ndërrohen kur vendosen (TrackSpawner.Place)
@@ -118,6 +155,85 @@ public class BotaAplikuesi : MonoBehaviour
         kopjet[m] = c;
         teKrijuara.Add(c);
         return c;
+    }
+
+    // ---------- qielli, dielli, mjegulla dhe efektet (vetëm kur atmosferaNeLoje) ----------
+    void Atmosfera()
+    {
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.Linear;
+        RenderSettings.fogColor = tema.mjegulla;
+        RenderSettings.fogStartDistance = tema.mjegullaFillim;
+        RenderSettings.fogEndDistance = tema.mjegullaFund;
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = tema.ambientQielli;
+        RenderSettings.ambientEquatorColor = tema.ambientMesi;
+        RenderSettings.ambientGroundColor = tema.ambientToka;
+
+        // qielli: kopje e materialit të skenës (materiali origjinal nuk preket)
+        var sky = RenderSettings.skybox;
+        if (sky != null && sky.HasProperty("_SkyTint"))
+        {
+            qielliKopje = new Material(sky) { name = sky.name + "_Agimi" };
+            qielliKopje.SetFloat("_SunSize", tema.madhesiaDiellit);
+            qielliKopje.SetFloat("_AtmosphereThickness", tema.atmosfera);
+            qielliKopje.SetColor("_SkyTint", tema.qielliNgjyra);
+            qielliKopje.SetColor("_GroundColor", tema.qielliToka);
+            qielliKopje.SetFloat("_Exposure", tema.qielliEkspozimi);
+            RenderSettings.skybox = qielliKopje;
+        }
+
+        Light dielli = RenderSettings.sun;
+        if (dielli == null)
+            foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                if (l.type == LightType.Directional) { dielli = l; break; }
+        if (dielli != null)
+        {
+            dielli.transform.rotation = Quaternion.Euler(tema.dielliKendi);
+            dielli.color = tema.dielliNgjyra;
+            dielli.intensity = tema.dielliFuqia;
+            dielli.shadowStrength = tema.hijet;
+        }
+
+        // efektet: Volume global mbi atë të skenës (por nën "Grafika e ulët" 60 dhe hyrjen kinematike 100)
+        vellimi = new GameObject("Efektet_Agimi");
+        var v = vellimi.AddComponent<Volume>();
+        v.isGlobal = true; v.priority = 10f;
+        var p = ScriptableObject.CreateInstance<VolumeProfile>();
+        var bl = p.Add<Bloom>(true); bl.intensity.Override(tema.bloom); bl.threshold.Override(tema.bloomPragu);
+        p.Add<Vignette>(true).intensity.Override(tema.vinjeta);
+        p.Add<WhiteBalance>(true).temperature.Override(tema.temperatura);
+        var col = p.Add<ColorAdjustments>(true);
+        col.postExposure.Override(tema.ekspozimi); col.contrast.Override(tema.kontrasti);
+        col.saturation.Override(tema.ngopja); col.colorFilter.Override(tema.filtri);
+        v.sharedProfile = p;
+        DynamicGI.UpdateEnvironment();
+    }
+
+    // ---------- rrobat e Artës (bluza/rrobat dhe fundi/rripat) ----------
+    void Veshja()
+    {
+        if (player == null || (tema.veshjaKryesore == Color.white && tema.veshjaDyte == Color.white)) return;
+        foreach (var r in player.GetComponentsInChildren<Renderer>(true))
+        {
+            if (r is ParticleSystemRenderer) continue;
+            var mats = r.sharedMaterials;
+            bool ndryshoi = false;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                var m = mats[i];
+                if (m == null) continue;
+                string n = m.name;
+                Color? c = null;
+                if (n.Contains("Rrobat") || n.Contains("Bluza")) c = tema.veshjaKryesore;
+                else if (n.Contains("Kuqe") || n.Contains("Fundi")) c = tema.veshjaDyte;
+                if (c == null || c.Value == Color.white) continue;
+                // "zbardhja" 0.6: ngjyra e re mbizotëron, por palat e teksturës mbeten
+                mats[i] = Kopje(m, c.Value, 0.6f);
+                ndryshoi = true;
+            }
+            if (ndryshoi) r.sharedMaterials = mats;
+        }
     }
 
     // ---------- uji: akull ose lavë ----------
@@ -242,5 +358,8 @@ public class BotaAplikuesi : MonoBehaviour
     void OnDestroy()
     {
         foreach (var m in teKrijuara) if (m != null) Destroy(m);
+        if (vellimi != null) Destroy(vellimi);
+        if (qielliKopje != null) Destroy(qielliKopje);
+        if (temaEKrijuar && tema != null) Destroy(tema);
     }
 }

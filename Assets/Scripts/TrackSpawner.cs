@@ -55,6 +55,13 @@ public class TrackSpawner : MonoBehaviour
     [System.NonSerialized] public readonly Dictionary<Material, Material> remap = new Dictionary<Material, Material>();
     float nextPortal;
     int sincePower;
+    // strehët (vende për t'u fshehur kur Arta lodhet): një në çdo 6-9 pjesë
+    int sinceStreha, strehaCdo = 7;
+    // sfidat e portalit (Sfidat.cs): runat para portalit dhe tuneli i shpejtësisë pas tij
+    bool runatNisur;
+    int runaPerTeVendosur, tunelSegmente;
+    Material tunelMat;
+    Sfidat sfidat;
     // vështirësia vazhdon nga botët e mëparshme (distanca totale e vrapit)
     float Prog => trackDist + Udhetimi.DistancaPara;
 
@@ -270,6 +277,15 @@ public class TrackSpawner : MonoBehaviour
             }
         nextTurn = Random.value < 0.5f ? -1 : 1;
         nextPortal = portalCdo;
+        // sfidat: runat fillojnë nga zero kur loja nis; nëse Arta erdhi nga një portal, teprica e runave ruhet
+        // dhe bota nis me tunelin e shpejtësisë
+        bool tunel = Udhetimi.TuneliPas;
+        if (tunel) Runa.Gjithsej = 0; else Runa.Rinis();
+        sfidat = gameObject.AddComponent<Sfidat>();
+        if (GetComponent<Moti>() == null) gameObject.AddComponent<Moti>();   // stuhi, mjegull dhe natë gjatë vrapit
+        sfidat.player = player;
+        Udhetimi.TuneliPas = false;
+        if (tunel && !vagon && !PamjaKontrolli.TestAktiv) tunelSegmente = 6;
         if (!brenda) BuildMountains();
         // në nisje vetëm ~70 m menjëherë (pa ngrirje te hyrja/portali); pjesa tjetër shtohet nga Update, një copë për frame
         var oraNisja = System.Diagnostics.Stopwatch.StartNew();
@@ -364,13 +380,31 @@ public class TrackSpawner : MonoBehaviour
         untilTurn--;
         sinceSpecial++;
         sincePower++;
+        sinceStreha++;
+        // runat: ~90 m para portalit, segmentet e drejta marrin 5 runa; numri i mbledhur më parë ruhet dhe vazhdon
+        if (!runatNisur && !PamjaKontrolli.TestAktiv && trackDist >= nextPortal - 90f)
+        {
+            runatNisur = true;
+            Runa.NisSfiden();
+            runaPerTeVendosur = Runa.Nevojiten;
+        }
+        // tuneli i shpejtësisë: vetëm segmente të drejta (pa kthesa me shpejtësi të dyfishtë)
+        if (tunelSegmente > 0 && count >= 4)
+        {
+            SpawnStraight(false);
+            untilTurn = Mathf.Max(untilTurn, 3);
+            count++;
+            return;
+        }
         if (untilTurn <= 0 && count > 4) { SpawnJunction(); untilTurn = Random.Range(5, 9); }
         // portali: vetëm në pjesë të drejtë, jo pas kthese, jo para kthese dhe jo menjëherë pas lumit/litarit/gjysmë-shtegut
         else if (!PamjaKontrolli.TestAktiv && trackDist >= nextPortal && count > 5 && !afterTurn && untilTurn > 2 && sinceSpecial > 1)
         {
-            int bota = Udhetimi.ZgjidhTjetren();
+            // portali me zgjedhje: deri në tri portale krah për krah, secili për një botë tjetër
+            var botet = Udhetimi.ZgjidhDisa(vagon ? 1 : 3);
             nextPortal = trackDist + portalCdo;
-            if (bota >= 0) { SpawnPortal(bota); sinceSpecial = 0; }
+            runatNisur = false; runaPerTeVendosur = 0;
+            if (botet.Length > 0) { SpawnPortal(botet); sinceSpecial = 0; }
             else SpawnStraight(untilTurn == 1);
         }
         else if (!vagon && count > 7 && sinceSpecial > 3 && !afterTurn && untilTurn > 2 && Random.value < (teposhte ? 0.45f : 0.35f))
@@ -404,17 +438,21 @@ public class TrackSpawner : MonoBehaviour
         var t = NewRoot("Segmenti_" + count);
         float L = segmentLength;
         bool safe = count < 4;
+        // streha (Arta fshihet aty kur lodhet): segment pa pengesa, jo menjëherë pas/para kthese, jo në vagon
+        bool tunel = tunelSegmente > 0 && !safe;
+        bool streha = !tunel && !safe && !beforeTurn && !afterTurn && !vagon && !PamjaKontrolli.TestAktiv && sinceStreha >= strehaCdo && Prog > 90f;
+        if (tunel && sfidat != null && sfidat.tunelFillim < 0f) sfidat.tunelFillim = trackDist;
 
         var rows = new List<(float z, int type)>();
         // pengesat: zakonisht një për segment (24 m), disa segmente bosh; pas 700 m ndonjëherë dy
-        if (!safe && !afterTurn)
+        if (!safe && !afterTurn && !streha)
         {
-            float empty = Prog < 300f ? 0.35f : (Prog < 900f ? 0.22f : 0.12f);
+            float empty = tunel ? 0f : (Prog < 300f ? 0.35f : (Prog < 900f ? 0.22f : 0.12f));
             if (Random.value > empty)
             {
                 float z = Random.Range(L * 0.3f, L * 0.55f);
                 rows.Add((z, Lloji(5)));
-                if (!beforeTurn && Prog > 700f && Random.value < 0.3f)
+                if (!beforeTurn && (Prog > 700f || tunel) && Random.value < (tunel ? 0.5f : 0.3f))
                     rows.Add((z + Random.Range(10f, 12f), Lloji(3)));
             }
         }
@@ -459,12 +497,70 @@ public class TrackSpawner : MonoBehaviour
         keepOutSide = 0; keepOutZ = float.MaxValue;
         Advance(t.gameObject, L);
 
+        // tuneli: harqe drite me ngjyrën e botës çdo 6 m (pa collider) dhe fundi i tunelit
+        if (tunel)
+        {
+            Tuneli(t, L);
+            tunelSegmente--;
+            if (sfidat != null) sfidat.tunelFund = trackDist;
+        }
+        // runat para portalit: një në fillim të segmentit, një në fund kur s'ka rresht të dytë pengesash
+        if (runaPerTeVendosur > 0 && !safe && !tunel)
+        {
+            Runa.Krijo(t, new Vector3(Random.Range(-1, 2) * laneWidth, 1.3f, L * 0.12f), carved, gold);
+            runaPerTeVendosur--;
+            if (runaPerTeVendosur > 0 && rows.Count <= 1 && gapZ < 0f)
+            {
+                Runa.Krijo(t, new Vector3(Random.Range(-1, 2) * laneWidth, 1.3f, L * 0.9f), carved, gold);
+                runaPerTeVendosur--;
+            }
+        }
+        // streha në korsinë e jashtme (pas bashkimit të mesh-eve, që runet dhe diamanti të lëvizin);
+        // monedhat e çojnë Artën drejt saj
+        if (streha)
+        {
+            sinceStreha = 0; strehaCdo = Random.Range(6, 10);
+            int ana = Random.value < 0.5f ? -1 : 1;
+            Streha.Krijo(t, this, new Vector3(ana * (H - 1.0f), 0f, L * 0.72f), ana);   // larg portës dekorative në mes (L * 0.5)
+            Coins(t, ana * laneWidth, L * 0.3f, 4, 0.7f, 1.6f, false);
+        }
         // fuqi në një segment pa pengesa (pas bashkimit të mesh-eve, që të rrotullohet)
-        if (rows.Count == 0 && !safe && sincePower >= 6 && Prog > 120f && Random.value < 0.6f)
+        else if (rows.Count == 0 && !safe && sincePower >= 6 && Prog > 120f && Random.value < 0.6f)
         {
             sincePower = 0;
             var lloji = (LlojiFuqise)Random.Range(0, 3);
             Fuqia.Krijo(t, new Vector3(Random.Range(-1, 2) * laneWidth, 1.3f, L * 0.5f), lloji, gold);
+        }
+    }
+
+    // harqet e tunelit të shpejtësisë: dy shtylla mbi bordura dhe trau sipër, që shkëlqejnë me ngjyrën e botës
+    void Tuneli(Transform t, float L)
+    {
+        if (tunelMat == null)
+        {
+            var baza = gold != null ? gold : stone;
+            Color c = Udhetimi.Botet[Udhetimi.BotaAktuale].ngjyra;
+            tunelMat = baza != null ? new Material(baza) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            tunelMat.name = "Tuneli_Drita";
+            if (tunelMat.HasProperty("_BaseMap")) tunelMat.SetTexture("_BaseMap", null);
+            tunelMat.SetColor("_BaseColor", c);
+            tunelMat.EnableKeyword("_EMISSION");
+            tunelMat.SetColor("_EmissionColor", c * 3.2f);   // HDR: bloom
+        }
+        var g = new GameObject("Tuneli").transform;
+        g.SetParent(t, false);
+        for (float z = 1.5f; z < L; z += 6f)
+        {
+            for (int s = -1; s <= 1; s += 2)
+            {
+                var p = Block(g, "Tuneli_Shtylla", new Vector3(s * (H + 0.15f), 2.3f, z), new Vector3(0.14f, 4.6f, 0.14f), tunelMat, false);
+                p.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            var tr = Block(g, "Tuneli_Trau", new Vector3(0f, 4.6f, z), new Vector3(Wd + 0.44f, 0.14f, 0.14f), tunelMat, false);
+            tr.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            // vija në dysheme anash (si pista)
+            for (int s = -1; s <= 1; s += 2)
+                Block(g, "Tuneli_Vija", new Vector3(s * (H - 0.12f), 0.012f, z + 2.5f), new Vector3(0.08f, 0.024f, 2.6f), tunelMat, false);
         }
     }
 
@@ -594,7 +690,7 @@ public class TrackSpawner : MonoBehaviour
 
     // ---------------- portali për në botën tjetër ----------------
     // pjesë e drejtë 56 m pa pengesa; portali në mes (28+ m bosh para dhe pas), monedhat të çojnë drejt tij
-    void SpawnPortal(int bota)
+    void SpawnPortal(int[] botet)
     {
         PunaEmri = "SpawnPortal";
         var t = NewRoot("Portali_" + count);
@@ -619,17 +715,47 @@ public class TrackSpawner : MonoBehaviour
             Block(t, "Portali_Arkitrau", new Vector3(0, 7.7f, z), new Vector3(Wd + 4.0f, 1.2f, 1.8f), carved, false);
             lart = 7.1f;
         }
-        // dy rreshta monedhash nga anët që bashkohen në mes, para portalit
-        for (int i = 0; i < 9; i++)
+        int n = botet.Length;
+        float wp = hapja / n;   // gjerësia e çdo portali
+        if (n == 1)
         {
-            float k = i / 8f, zz = 6f + i * 2.4f;
-            GetCoin(t, new Vector3(-laneWidth * (1f - k), 1.2f, zz));
-            if (i < 8) GetCoin(t, new Vector3(laneWidth * (1f - k), 1.2f, zz + 1.2f));
+            // një portal: dy rreshta monedhash nga anët që bashkohen në mes, para portalit
+            for (int i = 0; i < 9; i++)
+            {
+                float k = i / 8f, zz = 6f + i * 2.4f;
+                GetCoin(t, new Vector3(-laneWidth * (1f - k), 1.2f, zz));
+                if (i < 8) GetCoin(t, new Vector3(laneWidth * (1f - k), 1.2f, zz + 1.2f));
+            }
+        }
+        else
+        {
+            // portale me zgjedhje: shtylla të gdhendura mes tyre (pa collider: trigger-at ndajnë hapjen pa boshllëk),
+            // dhe nga një rresht monedhash në korsinë e secilit portal
+            for (int i = 1; i < n; i++)
+            {
+                float x = -hapja * 0.5f + wp * i;
+                Block(t, "Portali_Ndarja", new Vector3(x, lart * 0.5f, z), new Vector3(0.34f, lart, 0.9f), carved, false);
+                Block(t, "Portali_Ndarja_Kapak", new Vector3(x, lart + 0.08f, z), new Vector3(0.5f, 0.16f, 1.05f), deckCur, false);
+                Block(t, "Portali_Ndarja_Baza", new Vector3(x, 0.12f, z), new Vector3(0.5f, 0.24f, 1.05f), deckCur, false);
+                // vija në dysheme që ndan rrugët para portaleve
+                Block(t, "Portali_Vija", new Vector3(x, 0.012f, z - 7f), new Vector3(0.1f, 0.024f, 12f), gold != null ? gold : carved, false);
+            }
+            for (int k = 0; k < n; k++)
+            {
+                float x = Mathf.Clamp(-hapja * 0.5f + wp * (k + 0.5f), -(H - 0.7f), H - 0.7f);
+                for (int i = 0; i < 6; i++) GetCoin(t, new Vector3(x, 1.2f, 8f + i * 2.6f));
+            }
         }
         Nature(t, L);
         Advance(t.gameObject, L);
-        Portali.Krijo(t, new Vector3(0, 0, z), bota, hapja, lart, flame);
-        Debug.Log("Tempulli: portali për në " + Udhetimi.Botet[bota].emri + " te " + (int)Prog + " m");
+        var grupi = new Portali[n];
+        for (int k = 0; k < n; k++)
+        {
+            float x = -hapja * 0.5f + wp * (k + 0.5f);
+            grupi[k] = Portali.Krijo(t, new Vector3(x, 0, z), botet[k], n == 1 ? hapja : wp - 0.34f, lart, flame, n == 1 ? -1f : wp);
+            Debug.Log("Tempulli: portali për në " + Udhetimi.Botet[botet[k]].emri + " te " + (int)Prog + " m");
+        }
+        foreach (var p in grupi) p.grupi = grupi;
     }
 
     static readonly Unity.Profiling.ProfilerMarker mSpawnJunction = new Unity.Profiling.ProfilerMarker("Tempulli.SpawnJunction");
@@ -1396,9 +1522,10 @@ public class TrackSpawner : MonoBehaviour
             if (mesh == null || mesh.subMeshCount != 1 || !mesh.isReadable) continue;
             var r = mf.GetComponent<MeshRenderer>();
             if (r == null || !r.enabled || r.sharedMaterial == null) continue;
-            if (mf.GetComponent<Coin>() != null) continue;
+            if (mf.GetComponentInParent<Coin>() != null) continue;   // kristalet (monedhat) lëvizin
             // fuqitë dhe portali lëvizin (rrotullohen): nuk bashkohen as kur pjesa rindërtohet
-            if (mf.GetComponentInParent<Fuqia>() != null || mf.GetComponentInParent<Portali>() != null) continue;
+            if (mf.GetComponentInParent<Fuqia>() != null || mf.GetComponentInParent<Portali>() != null || mf.GetComponentInParent<Streha>() != null
+                || mf.GetComponentInParent<Runa>() != null) continue;
             var key = (r.sharedMaterial, r.shadowCastingMode);
             if (!mergeGroups.TryGetValue(key, out var list)) { list = new List<CombineInstance>(); mergeGroups[key] = list; }
             list.Add(new CombineInstance { mesh = mesh, transform = w2l * mf.transform.localToWorldMatrix });
@@ -1432,18 +1559,49 @@ public class TrackSpawner : MonoBehaviour
         if (coinPool.Count > 0) c = coinPool.Pop();
         else
         {
-            var g = Prim(PrimitiveType.Cylinder, null, "Monedha", Vector3.zero, new Vector3(0.6f, 0.05f, 0.6f), gold, false);
+            // kristal drite (në vend të monedhës së artë): dy piramida të bashkuara në bazë, të kaltra që shkëlqejnë
+            var g = new GameObject("Kristali");
+            var mat = KristalMat();
+            Gjysma(g.transform, mat, 0.62f);
+            Gjysma(g.transform, mat, -0.42f);
             var sc = g.AddComponent<SphereCollider>();
             sc.isTrigger = true;
             sc.radius = 0.9f;
-            g.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             c = g.AddComponent<Coin>();
             c.onFinished = ReturnCoin;
         }
         c.transform.SetParent(parent, false);
         c.transform.localPosition = localPos;
-        c.transform.localRotation = Quaternion.Euler(90, 0, 0);
+        c.transform.localRotation = Quaternion.Euler(0, 45, 0);
         c.gameObject.SetActive(true);
+    }
+
+    Material kristalMat;
+    Material KristalMat()
+    {
+        if (kristalMat != null) return kristalMat;
+        var baza = glow != null ? glow : (gold != null ? gold : stone);
+        kristalMat = new Material(baza) { name = "Kristali_Drites" };
+        if (kristalMat.HasProperty("_BaseMap")) kristalMat.SetTexture("_BaseMap", null);
+        if (kristalMat.HasProperty("_BaseColor")) kristalMat.SetColor("_BaseColor", new Color(0.55f, 0.92f, 1f, 1f));
+        if (kristalMat.HasProperty("_Smoothness")) kristalMat.SetFloat("_Smoothness", 0.92f);
+        if (kristalMat.HasProperty("_Metallic")) kristalMat.SetFloat("_Metallic", 0.15f);
+        kristalMat.EnableKeyword("_EMISSION");
+        kristalMat.SetColor("_EmissionColor", new Color(0.25f, 1.1f, 1.6f));   // HDR: bloom-i i jep një shkëlqim të butë
+        return kristalMat;
+    }
+
+    // gjysma e kristalit: piramidë me majë lart (h > 0) ose poshtë (h < 0)
+    static void Gjysma(Transform root, Material mat, float h)
+    {
+        var g = new GameObject(h > 0 ? "Kristali_Lart" : "Kristali_Poshte");
+        g.transform.SetParent(root, false);
+        g.transform.localScale = new Vector3(0.5f, Mathf.Abs(h), 0.5f);
+        if (h < 0) g.transform.localRotation = Quaternion.Euler(180f, 0, 0);
+        g.AddComponent<MeshFilter>().sharedMesh = PyramidMesh();
+        var r = g.AddComponent<MeshRenderer>();
+        r.sharedMaterial = mat;
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
     }
 
     void ReturnCoin(Coin c)

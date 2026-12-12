@@ -27,7 +27,7 @@ Material:
     - _BaseMap:
         m_Texture: {fileID: 2800000, guid: a8f933206db59fe41b46dd91d7959489, type: 3}
         m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 1.7663445, y: -14.719538}
+        m_Offset: {x: 13.313151, y: -110.94293}
     - _BumpMap:
         m_Texture: {fileID: 2800000, guid: df5ca333477293745a20bb749000766d, type: 3}
         m_Scale: {x: 1, y: 1}

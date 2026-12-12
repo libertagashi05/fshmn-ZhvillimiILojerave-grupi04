@@ -5,13 +5,13 @@ using UnityEngine.Rendering.Universal;
 using Unity.Cinemachine;
 
 // Hyrja kinematike (~9.4 s) që luhet kur shtyp "LUAJ" te menuja:
-//  0. e zezë: "Diku, thellë në xhunglat e lashta..."
-//  1. kamera shikon qiellin mbi xhungël dhe ulet butë te shtegu i tempullit
-//  2. titulli "TEMPULLI I HUMBUR" (shkronjat dalin një nga një, me shkëlqim ari)
+//  0. e zezë: "Lart mbi re, ku nis agimi..."
+//  1. kamera shikon qiellin e agimit dhe ulet butë te shtegu i ishujve
+//  2. titulli (GameManager.Titulli, shkronjat dalin një nga një, me shkëlqim drite të kaltër)
 //  3. afrim te Arta (sfondi turbullohet, Arta shikon kamerën)
 //  4. fokusi kalon te rojtari prej guri që ngrihet nga toka - sytë ndizen, toka dridhet, Arta kthen kokën
 //  5. kamera zbret pas Artës, saktësisht te pozicioni i vrapit - "VRAPO!" dhe loja fillon
-// Me muzikë të vetën, pluhur ari në ajër dhe efekte kinemaje (thellësi fushe, vinjetë, kokërr filmi, ngjyra).
+// Me muzikë të vetën, pluhur drite në ajër dhe efekte kinemaje (thellësi fushe, vinjetë, kokërr filmi, ngjyra).
 // Kalohet me Space / Enter / Esc / prekje. Shtohet vetë nga GameManager.
 // Me Cinemachine: Brain-i fiket gjatë hyrjes dhe ndizet në fund (kamera përfundon aty ku është CM_Vrapi, pa kërcim).
 [DefaultExecutionOrder(-50)]   // pas CameraFollow (-100), që pozicioni i vrapit të jetë i freskët, dhe para CinemachineBrain (0)
@@ -315,7 +315,7 @@ public class IntroCinematic : MonoBehaviour
         float danger = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(RiseStart - 0.2f, RiseEnd, t)) * (1f - Mathf.InverseLerp(T - 1.2f, T, t));
         col.postExposure.value = Mathf.Lerp(-0.7f, 0.1f, warm) - danger * 0.15f;
         col.saturation.value = Mathf.Lerp(-30f, 12f, warm) - danger * 8f;
-        col.colorFilter.value = Color.Lerp(Color.Lerp(Color.white, new Color(1f, 0.95f, 0.86f), warm), new Color(1f, 0.86f, 0.8f), danger);
+        col.colorFilter.value = Color.Lerp(Color.Lerp(Color.white, new Color(1f, 0.94f, 0.97f), warm), new Color(1f, 0.86f, 0.8f), danger);
         // thellësia e fushës: vetëm në pamjet e afërta; fokusi kalon nga Arta te rojtari
         float dofAmt = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(3.6f, 4.8f, t)) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(T - 1.4f, T - 0.4f, t)));
         float rack = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(RackFocus, RackFocus + 0.9f, t));
@@ -354,7 +354,7 @@ public class IntroCinematic : MonoBehaviour
         main.startLifetime = new ParticleSystem.MinMaxCurve(5f, 8f);
         main.startSpeed = new ParticleSystem.MinMaxCurve(0.03f, 0.15f);
         main.startSize = new ParticleSystem.MinMaxCurve(0.03f, 0.08f);
-        main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.86f, 0.5f, 0.9f), new Color(1f, 0.7f, 0.3f, 0.6f));
+        main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.65f, 0.95f, 1f, 0.9f), new Color(1f, 0.7f, 0.75f, 0.6f));
         main.gravityModifier = -0.004f;
         main.maxParticles = 400;
         var em = motes.emission; em.rateOverTime = 55f;
@@ -376,11 +376,12 @@ public class IntroCinematic : MonoBehaviour
     static Font serif;
     GUIStyle titleSt, textSt, bigSt, hintSt;
     Texture2D white;
-    const string Title = "TEMPULLI I HUMBUR";
+    const string Title = GameManager.Titulli;
     GUIContent[] letters;
     float[] letterW;
     int letterSize = -1;
-    static readonly Color Gold = new Color(1f, 0.82f, 0.42f), Shine = new Color(1f, 0.98f, 0.9f), Cream = new Color(0.95f, 0.92f, 0.85f);
+    // "Gold" mbeti si emër: tani është drita e kaltër e titullit; Cream = tekst i bardhë në rozë
+    static readonly Color Gold = new Color(0.55f, 0.93f, 1f), Shine = new Color(0.95f, 1f, 1f), Cream = new Color(0.97f, 0.92f, 0.96f);
 
     static float Window(float t, float a, float b, float fade) =>
         Mathf.Clamp01(Mathf.Min((t - a) / fade, (b - t) / fade));
@@ -433,7 +434,7 @@ public class IntroCinematic : MonoBehaviour
             DrawTitle(W * 0.5f, H * 0.2f, s);
             float sub = Window(t, TitleIn + 1.0f, TitleOut, 0.7f);
             Shadowed(new Rect(W * 0.12f, H * 0.2f + 105 * s - (1f - sub) * 8f * s, W * 0.76f, 50 * s),
-                "Thellë në xhungël fle ari i një tempulli të harruar...", textSt, Cream, sub);
+                "Ishujt notojnë mbi re dhe ruajnë kristalet e dritës...", textSt, Cream, sub);
 
             float warn = Window(t, RiseStart + 0.1f, 8.3f, 0.5f);
             Vector2 jit = t < RiseEnd ? new Vector2(Mathf.PerlinNoise(shakeSeed, t * 25f) - 0.5f, Mathf.PerlinNoise(shakeSeed + 5f, t * 25f) - 0.5f) * 4f * s : Vector2.zero;
@@ -454,7 +455,7 @@ public class IntroCinematic : MonoBehaviour
             {
                 GUI.color = new Color(0, 0, 0, black);
                 GUI.DrawTexture(new Rect(0, 0, W, H), white);
-                Shadowed(new Rect(0, H * 0.45f, W, 60 * s), "Diku, thellë në xhunglat e lashta...", textSt, Cream, Window(t, 0.15f, BlackHold + 0.5f, 0.5f));
+                Shadowed(new Rect(0, H * 0.45f, W, 60 * s), "Lart mbi re, ku nis agimi...", textSt, Cream, Window(t, 0.15f, BlackHold + 0.5f, 0.5f));
             }
         }
         else
@@ -462,7 +463,7 @@ public class IntroCinematic : MonoBehaviour
             float a = tail / TailTime;
             // blic i shkurtër ari kur nis loja
             float flash = Mathf.Clamp01((a - 0.75f) / 0.25f) * 0.35f;
-            if (flash > 0f) { GUI.color = new Color(1f, 0.9f, 0.6f, flash); GUI.DrawTexture(new Rect(0, 0, W, H), white); }
+            if (flash > 0f) { GUI.color = new Color(0.9f, 0.97f, 1f, flash); GUI.DrawTexture(new Rect(0, 0, W, H), white); }
             DrawRun(1f, 1f - a, s, W, H);
         }
         GUI.color = old;

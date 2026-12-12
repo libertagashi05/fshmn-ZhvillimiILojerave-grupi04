@@ -19,6 +19,12 @@ public class CameraFollow : MonoBehaviour
     public float slideDrop = 0.7f;        // sa ulet kamera kur rrëshqet
     public float baseFov = 62f, speedFov = 9f;
     public float lookHeight = 1.3f;       // sa lart shikon kamera mbi këmbët e Artës
+    [Header("Pamja e re (Ishujt e agimit)")]
+    [Tooltip("Kamera më e lartë dhe më larg, që sheh më shumë përpara (pamje 3/4 nga lart), dhe anohet butë kur Arta ndërron korsi.")]
+    public bool pamjaERe = true;
+    public float pamjaBack = 8.4f, pamjaUp = 6.6f, pamjaLookAhead = 10f, pamjaLookHeight = 0.6f, pamjaFov = 56f;
+    [Tooltip("Sa gradë anohet kamera (roll) kur Arta lëviz anash.")]
+    public float anim = 4.5f;
     [Header("Cinemachine (opsionale)")]
     public CinemachineCamera cmRun, cmDeath;
     public Transform cmBody, cmLook;       // caqet që ndjek CM_Vrapi
@@ -42,8 +48,12 @@ public class CameraFollow : MonoBehaviour
 
     bool UseCM => cmRun != null && cmBody != null && cmLook != null;
 
+    float roll;
+
     void Start()
     {
+        // vlerat e skenës (të ruajtura në Game.unity) zëvendësohen nga pamja e re pa rindërtuar skenën
+        if (pamjaERe) { back = pamjaBack; up = pamjaUp; lookAhead = pamjaLookAhead; lookHeight = pamjaLookHeight; baseFov = pamjaFov; }
         cam = GetComponent<Camera>();
         if (player != null) { groundY = player.GroundY; fwd = player.Forward; }
         shakeSeed = Random.value * 100f;
@@ -67,6 +77,10 @@ public class CameraFollow : MonoBehaviour
 
         fwd = Vector3.Slerp(fwd, player.Forward, 1f - Mathf.Exp(-turnSpeed * dt)).normalized;
         Vector3 p = player.transform.position;
+
+        // anim i butë (roll) sipas lëvizjes anash të Artës: kamera "përkulet" me të, si në një rrëshqitje
+        float rollCak = (pamjaERe && !player.IsDead) ? -Mathf.Clamp(player.LateralVel / Mathf.Max(1f, player.laneChangeSpeed), -1f, 1f) * anim : 0f;
+        roll = Mathf.Lerp(roll, rollCak, 1f - Mathf.Exp(-6f * dt));
 
         // lartësia: toka e zbutur + pjesë e kërcimit
         groundY = Mathf.SmoothDamp(groundY, player.GroundY, ref groundVel, 0.18f, Mathf.Infinity, dt);
@@ -116,6 +130,7 @@ public class CameraFollow : MonoBehaviour
             cmBody.position = bodyPos;
             cmLook.position = lookPoint;
             cmRun.Lens.FieldOfView = Mathf.Lerp(cmRun.Lens.FieldOfView, fov, 1f - Mathf.Exp(-3f * dt));
+            cmRun.Lens.Dutch = roll;
             RunPos = bodyPos; RunLook = lookPoint; RunFov = cmRun.Lens.FieldOfView;
             if (player.IsDead && !deathShot && cmDeath != null)
             {
@@ -138,7 +153,7 @@ public class CameraFollow : MonoBehaviour
         transform.position = pos;
 
         Vector3 look = lookPoint - transform.position;
-        transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(look), 1f - Mathf.Exp(-10f * dt));
+        transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(look) * Quaternion.Euler(0f, 0f, roll), 1f - Mathf.Exp(-10f * dt));
         if (cam != null) cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, fov, 1f - Mathf.Exp(-3f * dt));
     }
 }
