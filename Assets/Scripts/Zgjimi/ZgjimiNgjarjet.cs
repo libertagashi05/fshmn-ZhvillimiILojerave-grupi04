@@ -55,7 +55,7 @@ public class ZgjimiNgjarjet : MonoBehaviour
         ZgjimiPaneli.ShenoGati(ZgjimiCilesimet.Celesi.TempulliZgjohet);
     }
 
-    void Awake() { I = this; zeneDeri = 0f; }
+    void Awake() { I = this; zeneDeri = 0f; useGUILayout = false; }
     void OnDestroy() { if (I == this) I = null; }
 
     void Update()
@@ -226,7 +226,7 @@ public class ZgjimiNgjarjet : MonoBehaviour
         syte = new Renderer[2];
         for (int s = 0; s < 2; s++)
             syte[s] = Pjese(koka, PrimitiveType.Cube, new Vector3(s == 0 ? -0.17f : 0.17f, 0.06f, 0.36f), new Vector3(0.16f, 0.08f, 0.04f), matSyte);
-        guri = Pjese(null, PrimitiveType.Sphere, Vector3.zero, Vector3.one * 1.1f, matGuri, true).transform;
+        guri = Pjese(null, PrimitiveType.Sphere, Vector3.zero, Vector3.one * 1.3f, matGuri, true).transform;   // pak më i madh: shihet në ajër
         guri.name = "Blloku_GuriStatujes";   // "Blloku": autopiloti i testeve ndërron korsi
         guri.gameObject.AddComponent<Obstacle>();
         guri.gameObject.SetActive(false);
@@ -234,7 +234,41 @@ public class ZgjimiNgjarjet : MonoBehaviour
         shenja.name = "Shenja_Gurit";
         shenja.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         shenja.gameObject.SetActive(false);
+        // QARTËSIA: rreze e kuqe nga sytë e statujës te vendi ku bie guri, shirit i kuq në korsi dhe dritë e kuqe mbi statujë
+        rrezja = Pjese(null, PrimitiveType.Cube, Vector3.zero, Vector3.one, matShenja).transform;
+        rrezja.name = "Rrezja_Statujes";
+        rrezja.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        rrezja.gameObject.SetActive(false);
+        shiriti = Pjese(null, PrimitiveType.Cube, Vector3.zero, new Vector3(1.5f, 0.02f, 6f), matShenja).transform;
+        shiriti.name = "Shiriti_Korsise";
+        shiriti.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        shiriti.gameObject.SetActive(false);
+        var lg = new GameObject("Statuja_Drita");
+        lg.transform.SetParent(koka, false);
+        lg.transform.localPosition = new Vector3(0f, 0.3f, 0.8f);
+        dritaS = lg.AddComponent<Light>();
+        dritaS.type = LightType.Point; dritaS.range = 9f; dritaS.intensity = 0f;
+        dritaS.color = new Color(1f, 0.2f, 0.1f); dritaS.shadows = LightShadows.None;
         statuja.gameObject.SetActive(false);
+    }
+
+    Transform rrezja, shiriti;
+    Light dritaS;
+    const float Fluturimi = 0.6f;   // ishte 0.4 s: guri shihet tek fluturon
+    static float Par => Mathf.Max(ZgjimiCilesimet.I.paralajmerimi, 1.4f);
+    GUIStyle stKujdes;
+
+    // tekst paralajmërues në ekran gjatë paralajmërimit: "GURI!" me shigjetë nga ana e statujës
+    void OnGUI()
+    {
+        if (gjS != GjStatujes.Paralajmerim || Event.current.type != EventType.Repaint || player == null || player.IsDead) return;
+        float s = HudStili.Shkalla, W = Screen.width, H = Screen.height;
+        if (stKujdes == null) stKujdes = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, clipping = TextClipping.Overflow };
+        stKujdes.fontSize = Mathf.RoundToInt(36 * s);
+        stKujdes.normal.textColor = new Color(1f, 0.35f, 0.2f);
+        float a = 0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * 18f);
+        string t = sAna < 0 ? "◄ STATUJA! GURI BIE NË KORSINË TËNDE" : "GURI BIE NË KORSINË TËNDE! STATUJA ►";
+        HudStili.Tekst(new Rect(0, H * 0.2f, W, 60 * s), t, stKujdes, s, a);
     }
 
     static Renderer Pjese(Transform prind, PrimitiveType lloji, Vector3 poz, Vector3 shk, Material m, bool collider = false)
@@ -251,7 +285,7 @@ public class ZgjimiNgjarjet : MonoBehaviour
     {
         if (gjS != GjStatujes.Asgje) return false;
         float v = player.Speed * player.SpeedMultiplier;
-        float afrim = C.statujaAfrimi, par = C.paralajmerimi;
+        float afrim = C.statujaAfrimi, par = Par;
         // guri bie aty ku do të jetë Arta pas (afrim + paralajmërim) sekondash
         float dGuri = v * (afrim + par + 0.15f);
         if (!VendiILire(player, v * afrim, dGuri - v * afrim + 6f, dGuri - 2f, dGuri + 4f)) return false;
@@ -275,7 +309,7 @@ public class ZgjimiNgjarjet : MonoBehaviour
     void Statuja_Perditeso()
     {
         if (gjS == GjStatujes.Asgje) return;
-        float t = Time.time - sKoha, par = C.paralajmerimi;
+        float t = Time.time - sKoha, par = Par;
         Vector3 fw = player.Forward;
         // koka ndjek Artën
         Vector3 nga = player.transform.position + Vector3.up * 1.2f - koka.position;
@@ -291,6 +325,11 @@ public class ZgjimiNgjarjet : MonoBehaviour
                 gTe.y = player.GroundY + 0.55f;
                 shenja.position = new Vector3(gTe.x, player.GroundY + 0.03f, gTe.z);
                 shenja.gameObject.SetActive(true);
+                shiriti.position = new Vector3(gTe.x, player.GroundY + 0.025f, gTe.z) - fw * 1.5f;
+                shiriti.rotation = Quaternion.LookRotation(fw);
+                shiriti.gameObject.SetActive(true);
+                rrezja.gameObject.SetActive(true);
+                Emeto(statuja.position + Vector3.up * 0.5f, 16, new Color(0.55f, 0.5f, 0.45f), 0.3f, 2f, Vector3.up * 1.5f);   // pluhur: statuja u zgjua
                 foreach (var s in syte) s.sharedMaterial = matShenja;
                 Luaj(klipGerrvime, 0.8f);
                 gjS = GjStatujes.Paralajmerim; sKoha = Time.time;
@@ -298,8 +337,16 @@ public class ZgjimiNgjarjet : MonoBehaviour
             case GjStatujes.Paralajmerim:
             {
                 float pulsi = 1f + 0.18f * Mathf.Sin(t * 22f);
-                shenja.localScale = new Vector3(1.5f * pulsi, 0.015f, 1.5f * pulsi);
-                if (t < par - 0.4f) break;
+                shenja.localScale = new Vector3(2.2f * pulsi, 0.015f, 2.2f * pulsi);
+                // rrezja nga sytë te vendi (pulson), drita e kuqe mbi statujë
+                Vector3 ngaS = koka.position + koka.forward * 0.4f, teS = new Vector3(gTe.x, player.GroundY + 0.05f, gTe.z);
+                rrezja.position = (ngaS + teS) * 0.5f;
+                rrezja.rotation = Quaternion.LookRotation(teS - ngaS);
+                float tr = 0.07f * pulsi;
+                rrezja.localScale = new Vector3(tr, tr, (teS - ngaS).magnitude);
+                dritaS.intensity = 4f * pulsi;
+                if (t < par - Fluturimi) break;
+                rrezja.gameObject.SetActive(false);
                 gNga = koka.position + Vector3.up * 0.8f;
                 guri.position = gNga;
                 guri.gameObject.SetActive(true);
@@ -309,13 +356,15 @@ public class ZgjimiNgjarjet : MonoBehaviour
             }
             case GjStatujes.Fluturim:
             {
-                float k = Mathf.Clamp01(t / 0.4f);
+                float k = Mathf.Clamp01(t / Fluturimi);
                 guri.position = Vector3.Lerp(gNga, gTe, k) + Vector3.up * (Mathf.Sin(k * Mathf.PI) * 3f);
                 guri.Rotate(fw, 400f * Time.deltaTime, Space.World);
                 if (k < 1f) break;
                 guri.position = gTe;
                 guri.GetComponent<Collider>().enabled = true;
                 shenja.gameObject.SetActive(false);
+                shiriti.gameObject.SetActive(false);
+                dritaS.intensity = 0f;
                 Luaj(klipGoditje, 1f);
                 Emeto(gTe, 24, new Color(0.55f, 0.5f, 0.45f), 0.25f, 3f, Vector3.up * 2f);
                 var gm = GameManager.Instance;
@@ -336,6 +385,9 @@ public class ZgjimiNgjarjet : MonoBehaviour
         statuja.gameObject.SetActive(false);
         guri.gameObject.SetActive(false);
         shenja.gameObject.SetActive(false);
+        if (rrezja != null) rrezja.gameObject.SetActive(false);
+        if (shiriti != null) shiriti.gameObject.SetActive(false);
+        if (dritaS != null) dritaS.intensity = 0f;
         gjS = GjStatujes.Asgje;
     }
 

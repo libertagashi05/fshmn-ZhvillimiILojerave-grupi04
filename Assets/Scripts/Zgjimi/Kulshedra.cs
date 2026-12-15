@@ -137,7 +137,8 @@ public class Kulshedra : MonoBehaviour
     void Shfaq()
     {
         Pergatit();
-        if (!ndjek) gap = 45f;
+        // sapo erdhi nga portali (shkalla 2 vazhdon): Dragoi duket menjëherë pas Artës, jo 45 m larg
+        if (!ndjek) gap = player.Distance < 40f ? C.kulshedraLarg + 2f : 45f;
         ndjek = true; largohet = false; perm = 0f;
         trupi.gameObject.SetActive(true);
         hija.gameObject.SetActive(true);
