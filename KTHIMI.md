@@ -40,7 +40,10 @@ Kur heq disa faza, nis nga më e reja, sepse fazat e mëvonshme përdorin kodin 
 | `40e2653` | F6 Boss-i: Kulshedra përpara, tri sulme, 3 statuja, shpërblimi |
 | `24c69e3` | F7 Tutoriali, zëri i ri (muzika me shpejtësinë, shtresa e tensionit, "Pa zë") dhe dokumentet |
 
+| `249f84b` | F8 Identiteti i ri: HUD me motive qilimi dhe vendosje tjetër, Dimri në Bjeshkë, monedhat ilire |
+
 Shembull: për të hequr vetëm boss-in, `git revert 40e2653`.
+Për identitetin e ri ka edhe tag-un `para-identitetit` (gjendja menjëherë para tij) dhe kopjen `Kopje_rezerve/2026-12-15_para_identitetit/`.
 
 ## c) Kthehu te loja e vjetër me git
 
@@ -72,4 +75,5 @@ Rezultati del te `Logs/anim_testi_<emri>.txt`. `distanca=0.12` i sjell shkallët
 | F4 | "Kulshedra shfaqje" > 0, "zjarre" > 0 | Në 1000 m: ulërimë dhe gërhitje. Pengohu: skajet e ekranit skuqen dhe hija afrohet. Dy pengime brenda 7 s: "të kapi Kulshedra". Zjarri: shiriti pulson të paktën 1 s |
 | F5 | "sekrete", "mbushje rreziku" | Bëj 3 AFËR pa u penguar: "RRUGA SEKRETE U HAP!" dhe piruni i ardhshëm ka portën sekrete. Para çdo pirunit: "◄ E SIGURT / E RREZIKSHME ►" |
 | F6 | "boss" > 0, "sulme" > 0 | Në 2000 m: Kulshedra përpara, koha dhe 3 rrathë. Prek 3 statujat e arta: "TEMPULLI QETËSOHET… PËR PAK", pikë shpërblim dhe fuqia plot. Pastaj shkalla 1 sërish |
+| F8 | — (vetëm pamja) | Cilësimet → "Identiteti i ri: PO". HUD: pikët lart majtas me breza qilimi, fuqia poshtë majtas, detyra si kartë majtas, monedha argjendi. Kalo portalin e parë: "DIMRI NË BJESHKË", pa dhurata/karamele/fjongo/llamba. Me JO: gjithçka si më parë |
 | F7 | "tutoriali hapa" (autopiloti e kapërcen, ndaj 0) | Cilësimet → "Shfaq tutorialin sërish", nis lojën: 5 hapa, rreth 15–20 s, me tekst për prekje ose për tastierë. Butoni me altoparlant mbi pauzën: Pa zë |

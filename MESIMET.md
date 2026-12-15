@@ -48,3 +48,11 @@ Problemet që dolën gjatë punës dhe si u zgjidhën. Ato për WebGL dhe perfor
 - **Testi i parë pas një ndryshimi kodi nisej para kompilimit** dhe dilte bosh. Tani skripti i testeve pret së pari komandën `pershkruaj`, e cila ekzekutohet vetëm pasi Unity ka mbaruar kompilimin.
 - **Testi e mbyll Play-in vetë.** Mos ndrysho skripta gjatë një testi në Play: Unity rikompilon dhe testi prishet.
 - **Pas vdekjes, "Luaj sërish" kthen gjithmonë te bota e parë (`Game`).** Ndaj matjet e një bote tjetër ruhen veç e veç për secilën botë.
+
+## Faza 8: Identiteti i ri
+
+- **Origjinaliteti nuk është vetëm mekanikë.** Mekanikat e zhanrit (vrap, kërcim, kthesa) janë të përbashkëta; ajo që e bënte lojën "Temple Run" ishte pamja: paneli prej guri me buzë ari, emblema e fuqisë lart majtas, shiriti prej druri i varur dhe bota festive. Për hostimin ndryshuam pikërisht këto.
+- **Motivi i qilimit nuk shtrihet me 9-slice.** `GUIStyle.border` e shtrin pjesën e mesme të buzës, ndaj rombet do të zgjateshin. Brezat vizatohen veç me `GUI.DrawTextureWithTexCoords` dhe teksturë `Repeat`, që motivi të përsëritet.
+- **Brezat qëndrojnë mbi buzë (gjysma jashtë panelit),** përndryshe mbulonin tekstin e pikëve dhe të detyrës.
+- **Akulloret: rrotullim 180°, jo shkallë negative.** Mesh-et e dekorit bashkohen sipas materialit; me shkallë negative trekëndëshat kthehen së prapthi.
+- **Git LFS në makinë pa git-lfs** i tregon `.fbx` si të ndryshuara. Commit-et bëhen vetëm me skedarët e emëruar (`git add <skedari>`), jo me `git add -A`.

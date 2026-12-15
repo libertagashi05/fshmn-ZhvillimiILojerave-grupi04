@@ -1,6 +1,6 @@
 # Tempulli i Humbur
 
-Lojë vrapimi pa fund (endless runner) në stilin e Temple Run 2, e bërë me **Unity 6 (6000.6.7f1, URP)** dhe **Blender**.
+Lojë vrapimi pa fund (endless runner), e frymëzuar nga Temple Run 2 (shih **Frymëzimi nga Temple Run** më poshtë), e bërë me **Unity 6 (6000.6.7f1, URP)** dhe **Blender**.
 
 ## Si hapet
 1. Instalo Unity **6000.6.7f1** nga Unity Hub.
@@ -38,8 +38,8 @@ Portali i parë i çdo vrapi të çon te festa e dimrit. Pikët, distanca, moned
 Temat janë te `Assets/Botet/Tema_*.asset` (mund t'i ndryshosh në Inspector dhe ta ndërtosh sërish botën).
 
 ## Matësi i fuqisë dhe detyrat
-- 40 monedha e mbushin matësin (lart majtas); fuqia e zgjedhur në menu ndizet me **E/Shift**, me dy prekje ose duke prekur emblemën.
-- Shiriti i detyrave lart në mes ("Mblidh 50 monedha", "Merr 15 kthesa"...) jep gjysmë matësi si shpërblim.
+- 40 monedha e mbushin matësin (lart majtas; me identitetin e ri poshtë majtas); fuqia e zgjedhur në menu ndizet me **E/Shift**, me dy prekje ose duke prekur emblemën.
+- Shiriti i detyrave lart në mes (me identitetin e ri: kartë majtas nën pikët) ("Mblidh 50 monedha", "Merr 15 kthesa"...) jep gjysmë matësi si shpërblim.
 - **Esc/P** ose butoni poshtë djathtas: pauzë.
 
 ## Testimi
@@ -69,6 +69,20 @@ Pas boss-it cikli rifillon nga shkalla 1, më i vështirë. Gjithashtu:
 Vlerat (distancat, kohët, shpejtësitë, bonuset) janë te `Assets/Resources/ZgjimiCilesimet.asset`.
 Kodi i ri është te `Assets/Scripts/Zgjimi/`. Si kthehet loja si më parë: shih `KTHIMI.md`.
 
+## Identiteti i ri (Faza 8)
+Profesori vërejti që pamja i ngjante shumë Temple Run 2 për ta hostuar lojën. Me çelësin **Identiteti i ri** (Cilësimet (test)):
+
+| Para (si Temple Run 2) | Pas (identiteti ynë) |
+|---|---|
+| Panele guri me buzë ari | Panele "qilimi": e kuqe e errët dhe e zezë, me breza rombesh e trekëndëshash si te qilimat shqiptarë |
+| Pikët lart djathtas, matësi i fuqisë lart majtas me shirit vertikal | Pikët lart majtas, shumëzuesi pranë tyre; fuqia poshtë majtas (afër gishtit) me shirit horizontal |
+| Shirit druri i varur me litarë lart në mes, që lëkundet | Kartë detyre që hyn nga e majta, nën pikët |
+| Emblemë guri e rrumbullakët | Emblemë me "diell" të gdhendur (dhëmbë okër) |
+| Monedha ari | Monedha ilire prej argjendi, me yll me 8 rreze (në HUD dhe në shteg) |
+| "Festa e dimrit": dhurata, karamele, fjongo, girlanda me llamba | "Dimri në Bjeshkë": litarë me akullore, dru zjarri, muranë (gurë shenje në male), fenerë pa fjongo |
+
+Kodi: `Assets/Scripts/Zgjimi/Identiteti.cs` dhe lidhjet e shënuara me `// IDENTITETI` (`grep -rn IDENTITETI Assets/Scripts`).
+
 ## Frymëzimi nga Temple Run
 
 | Marrë si ide | Çfarë ndryshuam | Krejt e jona |
@@ -77,4 +91,7 @@ Kodi i ri është te `Assets/Scripts/Zgjimi/`. Si kthehet loja si më parë: shi
 | Përbindëshi që të ndjek nga pas | Kulshedra afrohet me çdo pengim dhe largohet pa pengime. Gërhitja, skajet e kuqe dhe hija tregojnë sa afër është | Kulshedra si qenie e mitologjisë shqiptare dhe boss-i me 3 statuja rrëzimi |
 | Monedhat dhe matësi i fuqisë | Shumëzuesi ×1–×5 nga vargjet e monedhave dhe AFËR. Tingulli i monedhës ngjitet gjatë vargut | "AFËR!" me slow-motion dhe rruga sekrete që hapet vetëm me 3 AFËR radhazi |
 | Pirunët me dy rrugë | Shenja të qarta në ekran dhe profile rreziku/shpërblimi | Urat që shemben pas Artës dhe statujat që kthejnë kokën dhe hedhin gurë |
+| HUD-i (pikët, matësi i fuqisë, shiriti i detyrave) | Rivendosur dhe ristiluar (Identiteti i ri) | Motivet e qilimit dhe "dielli" i emblemës |
+| Bota festive e dimrit | Pa dhurata, karamele, fjongo dhe llamba | "Dimri në Bjeshkë" me muranë, dru zjarri dhe akullore |
+| Monedhat e arit | Monedha argjendi | Monedha ilire me yll |
 | Pengesat dhe vdekja | Çdo sulm paralajmëron ≥ 1 s (dritë, rreth i kuq, tingull), që vdekja të ndihet gabim i lojtarit | Portalet në botë të ndryshme, litari, vagoni dhe akulli (para zgjimit) |
