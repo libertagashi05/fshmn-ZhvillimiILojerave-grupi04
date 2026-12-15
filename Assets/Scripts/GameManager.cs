@@ -28,6 +28,7 @@ public class GameManager : MonoBehaviour
     GUIStyle title, big, label, hud, button, panelStyle, small, caption, hudMes, hudMesVogel, hudPiket, hudMonedha, hudDistSt;
     // fundi i panelit të pikëve (kartat e fuqive vendosen poshtë tij)
     public static float HudPoshte;
+    public static Rect PiketRect;   // IDENTITETI: paneli i pikëve (Kombo dhe Detyrat vendosen sipas tij)
     Texture2D panelTex, btnTex, btnHover, goldTex, paperTex, shadowTex, tapeTex;
     int hudScore = -1, hudDist = -1, hudCoins = -1;
     string hudScoreText = "", hudDistText = "", hudCoinsText = "";
@@ -358,6 +359,7 @@ public class GameManager : MonoBehaviour
             // lart majtas është matësi i fuqisë (MatesiFuqise), në mes lart detyra (Detyrat), poshtë djathtas pauza
             float pw = 220 * s, ph = 94 * s;
             var pr = new Rect(W - HudStili.DjathtasI - 14 * s - pw, HudStili.LartI + 14 * s, pw, ph);
+            if (Identiteti.On) pr.x = HudStili.MajtasI + 14 * s;   // IDENTITETI: pikët lart majtas (fuqia shkon poshtë majtas)
             HudStili.Panel(pr);
             HudStili.Tekst(new Rect(pr.x + 14 * s, pr.y + 9 * s, pw - 28 * s, 40 * s), hudScoreText, hudPiket, s);
             GUI.DrawTexture(new Rect(pr.x + 14 * s, pr.y + 52 * s, pw - 28 * s, 1.5f * s), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(1f, 0.85f, 0.5f, 0.35f), 0f, 0f);
@@ -366,6 +368,7 @@ public class GameManager : MonoBehaviour
             HudStili.Tekst(new Rect(pr.x + 14 * s, pr.y + 55 * s, pw - 28 * s - mi - 8 * s, 34 * s), hudCoinsText, hudMonedha, s);
             HudStili.Tekst(new Rect(pr.x + 16 * s, pr.y + 55 * s, pw * 0.5f, 34 * s), hudDistText, hudDistSt, s * 0.6f);
             HudPoshte = pr.yMax;
+            PiketRect = pr;   // IDENTITETI
             // butoni i pauzës: gur i rrumbullakët me dy vija ari (prekje ose klikim)
             float pR = 34 * s;
             var pc = new Vector2(W - HudStili.DjathtasI - 16 * s - pR, H - HudStili.PoshteI - 16 * s - pR);

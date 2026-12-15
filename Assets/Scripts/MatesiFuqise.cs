@@ -178,6 +178,8 @@ public class MatesiFuqise : MonoBehaviour
         bool portret = H > W;
         float R = (portret ? 50f : 44f) * s;
         var c = new Vector2(HudStili.MajtasI + 18f * s + R, HudStili.LartI + 16f * s + R);
+        bool iri = Identiteti.On;   // IDENTITETI: emblema poshtë majtas (afër gishtit), shiriti horizontal djathtas saj
+        if (iri) c = new Vector2(HudStili.MajtasI + 20f * s + R, H - HudStili.PoshteI - 20f * s - R);
         emblema = new Rect(c.x - R * 1.25f, c.y - R * 1.25f, R * 2.5f, R * 2.5f);
         bool gati = Gati;
         int lloji = (int)Zgjedhur;
@@ -208,11 +210,13 @@ public class MatesiFuqise : MonoBehaviour
         // shiriti vertikal poshtë emblemës (mbushet nga poshtë lart, si te video)
         float bw = 12f * s, bh = (portret ? 130f : 105f) * s;
         var br = new Rect(c.x - R + 2f * s, c.y + R + 10f * s, bw, bh);
-        HudStili.Shirit(br, shfaqur, gati ? Color.Lerp(ng, Color.white, 0.3f + 0.2f * Mathf.Sin(t * 9f)) : ng, true);
+        if (iri) br = new Rect(c.x + R + 12f * s, c.y + 2f * s, bh, bw);   // IDENTITETI: horizontal
+        HudStili.Shirit(br, shfaqur, gati ? Color.Lerp(ng, Color.white, 0.3f + 0.2f * Mathf.Sin(t * 9f)) : ng, !iri);
         if (emriSt == null) emriSt = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperLeft };
         emriSt.fontSize = Mathf.RoundToInt(13 * s);
         emriSt.normal.textColor = HudStili.Ari;
-        HudStili.Tekst(new Rect(br.xMax + 6f * s, br.yMax - 18f * s, 160f * s, 20f * s), Fuqia.Emrat[lloji], emriSt, s * 0.6f, 0.85f);
+        var er = iri ? new Rect(br.x, br.y - 22f * s, 200f * s, 20f * s) : new Rect(br.xMax + 6f * s, br.yMax - 18f * s, 160f * s, 20f * s);
+        HudStili.Tekst(er, Fuqia.Emrat[lloji], emriSt, s * 0.6f, 0.85f);
 
         // udhëzimi në mes të ekranit kur mbushet
         float u = Time.time - gatiKoha;

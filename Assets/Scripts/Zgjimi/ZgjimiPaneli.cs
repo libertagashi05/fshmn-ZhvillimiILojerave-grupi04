@@ -51,8 +51,11 @@ public static class ZgjimiPaneli
         }
         bool teGjithaGati = true;
         for (int k = 0; k < gati.Length; k++) teGjithaGati &= gati[k];
-        if (!teGjithaGati) GUI.Label(new Rect(panel.x + 20 * s, panel.y + 316 * s, panel.width - 40 * s, 24 * s), "* ende pa kod (faza e ardhshme)", stShenim);
-        else if (GUI.Button(new Rect(panel.x + 20 * s, panel.y + 318 * s, panel.width - 40 * s, 34 * s), "Shfaq tutorialin sërish (vrapi i ardhshëm)", stButoni)) Tutoriali.Rinis();
+        // rreshti pas çelësave: me numër tek çelësash, butoni i tutorialit zë vendin bosh djathtas
+        float yT = panel.y + 88 * s + (ZgjimiCilesimet.NrCelesave / 2) * (bh + 10 * s);
+        var rT = ZgjimiCilesimet.NrCelesave % 2 == 1 ? new Rect(panel.x + 40 * s + bw, yT, bw, bh) : new Rect(panel.x + 20 * s, yT + 6 * s, panel.width - 40 * s, 34 * s);
+        if (!teGjithaGati) GUI.Label(rT, "* ende pa kod (faza e ardhshme)", stShenim);
+        else if (GUI.Button(rT, "Tutoriali sërish", stButoni)) Tutoriali.Rinis();
         float yb = panel.yMax - 66 * s, b3 = (panel.width - 80 * s) / 3f;
         if (GUI.Button(new Rect(panel.x + 20 * s, yb, b3, bh), "Të gjitha PO", stButoni)) TeGjitha(true);
         if (GUI.Button(new Rect(panel.x + 40 * s + b3, yb, b3, bh), "Të gjitha JO", stButoni)) TeGjitha(false);

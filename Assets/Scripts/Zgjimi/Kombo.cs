@@ -299,6 +299,7 @@ public class Kombo : MonoBehaviour
         // shumëzuesi: gur i rrumbullakët majtas panelit të pikëve
         float R = 30f * s;
         var c = new Vector2(W - HudStili.DjathtasI - 14 * s - 220 * s - 12 * s - R, HudStili.LartI + 14 * s + 47 * s);
+        if (Identiteti.On && GameManager.PiketRect.width > 0f) c = new Vector2(GameManager.PiketRect.xMax + 12 * s + R, GameManager.PiketRect.center.y);   // IDENTITETI: djathtas panelit
         float pulsi = 1f + 0.35f * Mathf.Clamp01(1f - (Time.unscaledTime - komboKoha) / 0.35f);
         HudStili.GuriRreth(c, R * pulsi, Shumezuesi > 1 ? 1f : 0.55f);
         if (Shumezuesi > 1) HudStili.Unaze(c, R * pulsi, 3f * s, monedhaRadhazi / (float)Mathf.Max(1, C.monedhaPerNivel), HudStili.Ari);

@@ -8,7 +8,12 @@ public static class HudStili
     static Texture2D panel, guriRreth, disk, shkelqim, segment, monedha, litari;
     static GUIStyle panelSt, panelDruriSt;
     static Texture2D druri;
-    public static readonly Color Ari = new Color(1f, 0.82f, 0.42f);
+    static readonly Color ari = new Color(1f, 0.82f, 0.42f);
+    public static Color Ari => Identiteti.On ? Identiteti.Okra : ari;   // IDENTITETI: theksi okër në vend të arit
+
+    // IDENTITETI: teksturat e stilit të ri (qilim: e kuqe e errët, e zezë, okër, motive rombesh dhe trekëndëshash)
+    static Texture2D qilimFondi, qilimMotivi, emblemaIRe, monedhaIlire;
+    static GUIStyle qilimSt;
 
     // shkalla e përbashkët (e njëjta me GameManager)
     public static float Shkalla => Mathf.Min(Screen.height / 720f, Screen.width / 1280f) * 1.1f;
@@ -18,7 +23,7 @@ public static class HudStili
     public static float MajtasI => Screen.safeArea.xMin;
     public static float DjathtasI => Screen.width - Screen.safeArea.xMax;
 
-    public static Texture2D Monedha { get { Pergatit(); return monedha; } }
+    public static Texture2D Monedha { get { Pergatit(); return Identiteti.On ? monedhaIlire : monedha; } }
     public static Texture2D Disk { get { Pergatit(); return disk; } }
 
     static void Pergatit()
@@ -89,6 +94,97 @@ public static class HudStili
         panelSt.normal.background = panel;
         panelDruriSt = new GUIStyle { border = new RectOffset(16, 16, 16, 16) };
         panelDruriSt.normal.background = druri;
+        PergatitIdentitetin();
+    }
+
+    // IDENTITETI: teksturat e reja vizatohen me kod (pa skedarë), si ato të vjetrat
+    static void PergatitIdentitetin()
+    {
+        Color kuqe = Identiteti.Kuqe, zeze = Identiteti.Zeze, okra = Identiteti.Okra, kocke = Identiteti.Kocke;
+        // fondi: e zezë-vishnje me thurje të lehtë (si leshi), cepa pak të rrumbullakët, vijë e hollë okër
+        qilimFondi = Vizato(64, 64, (x, y) =>
+        {
+            float d = RrRect(x, y, 64, 64, 8f);
+            float mbushja = Mathf.Clamp01(0.5f - d);
+            float thurja = ((Mathf.Floor(x / 2f) + Mathf.Floor(y / 2f)) % 2f) * 0.5f + Mathf.PerlinNoise(x * 0.25f, y * 0.25f) * 0.5f;
+            Color g = Color.Lerp(new Color(0.1f, 0.03f, 0.035f), new Color(0.2f, 0.05f, 0.06f), thurja * 0.6f);
+            g.a = 0.94f * mbushja;
+            float buza = Mathf.Clamp01(1f - Mathf.Abs(d + 1.6f) / 1.1f);
+            Color b = new Color(okra.r, okra.g, okra.b, mbushja);
+            return Color.Lerp(g, b, buza);
+        });
+        // motivi i brezit: romb i kuq me qendër kocke mbi të zezë, me dy trekëndësha okër anash (përsëritet horizontalisht)
+        qilimMotivi = Vizato(32, 16, (x, y) =>
+        {
+            float romb = Mathf.Abs(x - 16f) / 9f + Mathf.Abs(y - 8f) / 6.5f;
+            float qendra = Mathf.Abs(x - 16f) / 3f + Mathf.Abs(y - 8f) / 2.2f;
+            float tr = Mathf.Min(x, 32f - x) / 4f + Mathf.Abs(y - 8f) / 8f;   // trekëndësha te skajet (bashkohen mes pllakave)
+            Color c = zeze;
+            if (tr < 1f) c = okra;
+            if (romb < 1f) c = kuqe;
+            if (romb < 1f && romb > 0.78f) c = kocke;
+            if (qendra < 1f) c = kocke;
+            if (y < 1.5f || y > 14.5f) c = okra;
+            c.a = 1f;
+            return c;
+        });
+        qilimMotivi.wrapMode = TextureWrapMode.Repeat;
+        qilimMotivi.filterMode = FilterMode.Point;
+        qilimSt = new GUIStyle { border = new RectOffset(12, 12, 12, 12) };
+        qilimSt.normal.background = qilimFondi;
+        // emblema: disk i errët (vishnje në mes), unazë me "dhëmbë" okër si dielli i gdhendur, rreth i hollë kocke
+        emblemaIRe = Vizato(128, 128, (x, y) =>
+        {
+            Vector2 v = new Vector2(x - 64f, y - 64f);
+            float r = v.magnitude;
+            float mbushja = Mathf.Clamp01(63.5f - r);
+            float kendi = Mathf.Atan2(v.y, v.x);
+            Color g = Color.Lerp(new Color(0.24f, 0.05f, 0.06f), zeze, Mathf.Clamp01((r - 10f) / 46f));
+            // 24 dhëmbë trekëndorë midis r = 50 dhe 60
+            float faza = Mathf.Repeat(kendi / (2f * Mathf.PI) * 24f, 1f);
+            float majaR = 50f + 10f * (1f - Mathf.Abs(faza - 0.5f) * 2f);
+            if (r > 50f && r < majaR) g = okra * (0.85f + 0.15f * Mathf.Clamp01((r - 50f) / 10f));
+            if (Mathf.Abs(r - 48f) < 1.3f) g = kocke;
+            if (r > 61f) g = Color.Lerp(okra, zeze, 0.35f);
+            g.a = mbushja;
+            return g;
+        });
+        // monedha ilire: argjend, buzë e parregullt, rreth pikash dhe yll me 8 rreze në mes
+        monedhaIlire = Vizato(64, 64, (x, y) =>
+        {
+            Vector2 v = new Vector2(x - 32f, y - 32f);
+            float r = v.magnitude, kendi = Mathf.Atan2(v.y, v.x);
+            float buza = 29.5f + 1.2f * Mathf.Sin(kendi * 5f) + 0.6f * Mathf.Sin(kendi * 11f + 1f);
+            float a = Mathf.Clamp01(buza - r);
+            Color c = Color.Lerp(new Color(0.9f, 0.91f, 0.94f), new Color(0.55f, 0.57f, 0.62f), Mathf.Clamp01((r - 14f) / 16f));
+            float faza = Mathf.Repeat(kendi / (2f * Mathf.PI) * 16f, 1f);
+            if (Mathf.Abs(r - 23.5f) < 2f && Mathf.Abs(faza - 0.5f) < 0.22f) c = new Color(0.42f, 0.44f, 0.5f);   // pikat
+            float rreze = Mathf.Abs(Mathf.Cos(kendi * 4f));                                                    // yll me 8 rreze
+            if (r < 6f + 10f * rreze * rreze * rreze) c = Color.Lerp(c, new Color(0.38f, 0.4f, 0.46f), 0.85f);
+            if (r < 3f) c = new Color(0.92f, 0.93f, 0.96f);
+            float sh = Mathf.Clamp01(1f - Vector2.Distance(new Vector2(x, y), new Vector2(23f, 43f)) / 10f);
+            c = Color.Lerp(c, Color.white, sh * 0.6f);
+            c.a = a;
+            return c;
+        });
+    }
+
+    // IDENTITETI: paneli i qilimit: fondi + dy breza me motiv (lart dhe poshtë), që nuk shtrihen
+    static void PanelQilim(UnityEngine.Rect r, float alfa)
+    {
+        var c = GUI.color; GUI.color = new Color(1f, 1f, 1f, alfa);
+        qilimSt.Draw(r, false, false, false, false);
+        // brezat qëndrojnë mbi buzën lart e poshtë (gjysma jashtë), që të mos mbulojnë tekstin e panelit
+        float h = Mathf.Clamp(r.height * 0.12f, 4f, 10f * Shkalla);
+        float mb = h * 1.2f;
+        if (r.height > h * 3.5f && r.width > mb * 4f)
+        {
+            float w = r.width - mb * 2f;
+            var uv = new UnityEngine.Rect(0f, 0f, w / (h * 2f), 1f);
+            GUI.DrawTextureWithTexCoords(new UnityEngine.Rect(r.x + mb, r.y - h * 0.5f, w, h), qilimMotivi, uv);
+            GUI.DrawTextureWithTexCoords(new UnityEngine.Rect(r.x + mb, r.yMax - h * 0.5f, w, h), qilimMotivi, uv);
+        }
+        GUI.color = c;
     }
 
     static Texture2D Vizato(int w, int h, System.Func<float, float, Color> f)
@@ -112,8 +208,19 @@ public static class HudStili
     {
         if (Event.current == null || Event.current.type != EventType.Repaint) return;   // GUIStyle.Draw vetëm në Repaint
         Pergatit();
+        if (Identiteti.On) { PanelQilim(r, alfa); return; }   // IDENTITETI
         var c = GUI.color; GUI.color = new Color(1f, 1f, 1f, alfa);
         panelSt.Draw(r, false, false, false, false);
+        GUI.color = c;
+    }
+
+    // brezi i motivit vetëm (p.sh. si ndarës brenda panelit)
+    public static void Brez(UnityEngine.Rect r, float alfa = 1f)
+    {
+        if (Event.current == null || Event.current.type != EventType.Repaint) return;
+        Pergatit();
+        var c = GUI.color; GUI.color = new Color(1f, 1f, 1f, alfa);
+        GUI.DrawTextureWithTexCoords(r, qilimMotivi, new UnityEngine.Rect(0f, 0f, r.width / (r.height * 2f), 1f));
         GUI.color = c;
     }
 
@@ -143,7 +250,7 @@ public static class HudStili
     {
         Pergatit();
         var k = GUI.color; GUI.color = new Color(1f, 1f, 1f, alfa);
-        GUI.DrawTexture(new UnityEngine.Rect(c.x - R, c.y - R, R * 2f, R * 2f), guriRreth);
+        GUI.DrawTexture(new UnityEngine.Rect(c.x - R, c.y - R, R * 2f, R * 2f), Identiteti.On ? emblemaIRe : guriRreth);   // IDENTITETI
         GUI.color = k;
     }
 

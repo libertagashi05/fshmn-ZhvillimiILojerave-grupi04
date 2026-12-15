@@ -21,6 +21,9 @@ public static class Udhetimi
         new Bota { emri = "Festa e dimrit",   skena = "Bota_Dimri",    ngjyra = new Color(0.75f, 0.92f, 1f) },
     };
 
+    // IDENTITETI: emri që shfaqet (bota e dimrit quhet "Dimri në Bjeshkë" me identitetin e ri)
+    public static string Emri(int i) => Identiteti.On && i == Botet.Length - 1 ? Identiteti.EmriDimrit : Botet[i].emri;
+
     public static bool NeUdhetim;       // skena u ngarkua nga një portal: loja vazhdon menjëherë (pa menu)
     public static float DistancaPara;   // metrat e vrapuar në botët e mëparshme
     public static int Monedhat;

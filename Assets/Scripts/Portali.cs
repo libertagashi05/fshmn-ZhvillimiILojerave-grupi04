@@ -171,7 +171,7 @@ public class Portali : MonoBehaviour
         var r = new Rect(0, Screen.height * 0.16f, Screen.width, 44 * s);
         var old = GUI.color;
         stili.normal.textColor = Color.white;
-        if (etiketa == null) etiketa = "PORTALI  →  " + Udhetimi.Botet[bota].emri.ToUpper();   // një herë, jo në çdo frame
+        if (etiketa == null) etiketa = "PORTALI  →  " + Udhetimi.Emri(bota).ToUpper();   // një herë (IDENTITETI: Udhetimi.Emri), jo në çdo frame
         GUI.color = new Color(0, 0, 0, 0.7f);
         GUI.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), etiketa, stili);
         GUI.color = new Color(Mathf.Lerp(c.r, 1f, 0.3f), Mathf.Lerp(c.g, 1f, 0.3f), Mathf.Lerp(c.b, 1f, 0.3f), puls);
@@ -281,7 +281,7 @@ public class KalimiPortalit : MonoBehaviour
             stili.fontSize = Mathf.RoundToInt(54 * s);
             stili.normal.textColor = Color.white;
             GUI.color = new Color(Mathf.Lerp(c.r, 1f, 0.4f), Mathf.Lerp(c.g, 1f, 0.4f), Mathf.Lerp(c.b, 1f, 0.4f), a);
-            GUI.Label(new Rect(0, Screen.height * 0.4f, Screen.width, 90 * s), Udhetimi.Botet[bota].emri.ToUpper(), stili);
+            GUI.Label(new Rect(0, Screen.height * 0.4f, Screen.width, 90 * s), Udhetimi.Emri(bota).ToUpper(), stili);   // IDENTITETI
         }
         GUI.color = old;
     }

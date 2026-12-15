@@ -362,6 +362,7 @@ public class CilesiaMatesi : MonoBehaviour
         {
             st.fontSize = Mathf.RoundToInt(15 * s);
             var r = new Rect(HudStili.MajtasI + 16 * s, Screen.height - HudStili.PoshteI - 40 * s, 150 * s, 28 * s);
+            if (Identiteti.On) r.x = Screen.width * 0.5f - 75 * s;   // IDENTITETI: poshtë majtas është matësi i fuqisë
             HudStili.Panel(r, 0.85f);
             GUI.color = fpsShfaq >= 55 ? new Color(0.6f, 1f, 0.6f) : fpsShfaq >= 35 ? new Color(1f, 0.9f, 0.5f) : new Color(1f, 0.5f, 0.45f);
             GUI.Label(r, fpsTeksti, st);

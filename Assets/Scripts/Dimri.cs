@@ -6,9 +6,13 @@ using UnityEngine;
 //  - girlanda me llamba me ngjyra mes fenerëve dhe mbi portat e mëdha
 //  - dhurata dhe shkopinj karameleje mbi bordura, ishuj shkëmbi me pisha me borë anash urës
 // Gjithçka është statike: TrackSpawner i bashkon mesh-et sipas materialit (pak thirrje vizatimi edhe në telefon).
+// IDENTITETI (Faza 8): kur çelësi "Identiteti i ri" është PO, bota bëhet "Dimri në Bjeshkë", pa motive festash:
+//  fenerë pa fjongo, litarë me akullore në vend të girlandave, dru zjarri në vend të dhuratave,
+//  muranë (grumbuj gurësh shenje, si në malet shqiptare) në vend të karameleve.
 public static class Dimri
 {
     static Material baza, bora, hekuri, xhami, kuqe, bardhe, shirit, pisha, trungu;
+    static Material akulli, guri;   // IDENTITETI
     static Material[] dhurata, llamba;
     static Mesh kon;
 
@@ -27,6 +31,8 @@ public static class Dimri
         shirit = M("Shirit", new Color(1f, 0.8f, 0.3f), 0.75f, new Color(0.35f, 0.25f, 0.05f), 0.6f);
         pisha = M("Pisha", new Color(0.05f, 0.2f, 0.13f), 0.2f, Color.black);
         trungu = M("Trungu", new Color(0.22f, 0.14f, 0.08f), 0.2f, Color.black);
+        akulli = M("Akulli", new Color(0.72f, 0.88f, 1f), 0.92f, new Color(0.25f, 0.45f, 0.7f));
+        guri = M("Guri", new Color(0.42f, 0.42f, 0.44f), 0.15f, new Color(0.02f, 0.02f, 0.025f));
         dhurata = new[]
         {
             M("Dhurata_Kuqe", new Color(0.75f, 0.06f, 0.08f), 0.5f, new Color(0.08f, 0f, 0f)),
@@ -117,11 +123,12 @@ public static class Dimri
         return kon;
     }
 
-    static void Kon(Transform p, string n, Vector3 pos, Vector3 sh, Material m)
+    static void Kon(Transform p, string n, Vector3 pos, Vector3 sh, Material m, Quaternion? rot = null)
     {
         var g = new GameObject(n);
         g.transform.SetParent(p, false);
         g.transform.localPosition = pos;
+        g.transform.localRotation = rot ?? Quaternion.identity;
         g.transform.localScale = sh;
         g.AddComponent<MeshFilter>().sharedMesh = Kon();
         g.AddComponent<MeshRenderer>().sharedMaterial = m;
@@ -169,7 +176,7 @@ public static class Dimri
         Kuti(root, "Feneri_Kapak", new Vector3(0f, 2.8f, 0f), new Vector3(0.58f, 0.07f, 0.58f), hekuri);
         Kuti(root, "Feneri_Maja", new Vector3(0f, 2.9f, 0f), new Vector3(0.32f, 0.16f, 0.32f), hekuri, Quaternion.Euler(0f, 45f, 0f));
         Sfere(root, "Feneri_Bora", new Vector3(0f, 2.88f, 0f), new Vector3(0.66f, 0.13f, 0.66f), bora);
-        Fjongo(root, new Vector3(0f, 1.92f, -0.08f), 1f);
+        if (!Identiteti.On) Fjongo(root, new Vector3(0f, 1.92f, -0.08f), 1f);   // IDENTITETI: pa fjongo
 
         var lg = new GameObject("Drita");
         lg.transform.SetParent(root, false);
@@ -199,6 +206,7 @@ public static class Dimri
     // degë e gjelbër që varet nga a te b, me llamba me ngjyra
     public static void Girlanda(Transform t, Vector3 a, Vector3 b, float varja, int n)
     {
+        if (Identiteti.On) { LitarAkulli(t, a, b, varja, n); return; }   // IDENTITETI
         var g = new GameObject("Girlanda").transform;
         g.SetParent(t, false);
         Vector3 prev = a;
@@ -219,8 +227,66 @@ public static class Dimri
         // porta me hark: girlanda lart nën hark, që kamera të kalojë poshtë saj (jo nëpër llamba)
         float y = lart + (harku ? 1.25f : -0.3f), varja = harku ? 0.3f : 1.1f;
         Girlanda(g, new Vector3(-(H + 0.45f), y, z - 0.85f), new Vector3(H + 0.45f, y, z - 0.85f), varja, 18);
+        if (Identiteti.On) return;   // IDENTITETI: pa fjongo mbi portë
         Fjongo(g, new Vector3(-(H + 1.1f), lart - 0.6f, z - 0.78f), 1.7f);
         Fjongo(g, new Vector3(H + 1.1f, lart - 0.6f, z - 0.78f), 1.7f);
+    }
+
+    // IDENTITETI: litar i varur me akullore (në vend të girlandës me llamba)
+    static void LitarAkulli(Transform t, Vector3 a, Vector3 b, float varja, int n)
+    {
+        var g = new GameObject("Litari_Akullit").transform;
+        g.SetParent(t, false);
+        Vector3 prev = a;
+        for (int i = 1; i <= n; i++)
+        {
+            float k = i / (float)n;
+            Vector3 p = Vector3.Lerp(a, b, k) + Vector3.down * (varja * 4f * k * (1f - k));
+            Segment(g, "Litari_Pjese", prev, p, 0.06f, trungu);
+            if (i < n)
+            {
+                float gjat = Random.Range(0.18f, 0.5f);
+                Kon(g, "Akullorja", p + Vector3.down * 0.02f, new Vector3(0.1f, gjat, 0.1f), akulli, Quaternion.Euler(180f, 0f, 0f));   // e kthyer: maja poshtë
+            }
+            prev = p;
+        }
+    }
+
+    // IDENTITETI: dru zjarri të grumbulluara (në vend të dhuratave)
+    static void Dru(Transform t, Vector3 pos, float madh)
+    {
+        var g = new GameObject("Drute").transform;
+        g.SetParent(t, false);
+        g.localPosition = pos;
+        g.localRotation = Quaternion.Euler(0f, Random.Range(-15f, 15f), 0f);
+        float r = madh * 0.26f, gjat = madh * 2.1f;
+        int poshte = 3;
+        for (int rr = 0; rr < 3; rr++)
+            for (int i = 0; i < poshte - rr; i++)
+            {
+                float x = (i - (poshte - rr - 1) * 0.5f) * r * 1.95f;
+                Cilinder(g, "Druri", new Vector3(x, r + rr * r * 1.7f, 0f), r * 2f, gjat * Random.Range(0.9f, 1.05f), trungu, Quaternion.Euler(90f, 0f, 0f));
+            }
+        Kuti(g, "Drute_Bora", new Vector3(0f, r * 4.5f, 0f), new Vector3(r * 2.4f, r * 0.35f, gjat * 0.9f), bora);
+    }
+
+    // IDENTITETI: muranë: gurë të sheshtë njëri mbi tjetrin (shenjë rruge në male), me pak borë në majë
+    static void Murane(Transform t, Vector3 pos, float lart)
+    {
+        var g = new GameObject("Murana").transform;
+        g.SetParent(t, false);
+        g.localPosition = pos;
+        int n = Random.Range(4, 7);
+        float y = 0f;
+        for (int i = 0; i < n; i++)
+        {
+            float k = 1f - i / (float)(n + 1);
+            float w = 0.55f * k + 0.12f, h = lart / n * Random.Range(0.85f, 1.1f);
+            Sfere(g, "Murana_Guri", new Vector3(Random.Range(-0.04f, 0.04f), y + h * 0.5f, Random.Range(-0.04f, 0.04f)),
+                  new Vector3(w * Random.Range(0.9f, 1.15f), h, w * Random.Range(0.85f, 1.1f)), guri, Quaternion.Euler(0f, Random.Range(0f, 180f), Random.Range(-6f, 6f)));
+            y += h * 0.82f;
+        }
+        Sfere(g, "Murana_Bora", new Vector3(0f, y + 0.02f, 0f), new Vector3(0.22f, 0.08f, 0.22f), bora);
     }
 
     // ---------------- dhurata dhe karamele ----------------
@@ -242,6 +308,7 @@ public static class Dimri
     // grumbull dhuratash (2-3 kuti, njëra mbi tjetrën ose pranë)
     public static void Dhurata(Transform t, Vector3 pos, float madh)
     {
+        if (Identiteti.On) { Dru(t, pos, madh); return; }   // IDENTITETI
         Dhurate(t, pos, madh, Random.Range(-25f, 25f));
         if (Random.value < 0.6f) Dhurate(t, pos + new Vector3(0f, 0f, madh * 1.05f), madh * 0.75f, Random.Range(-30f, 30f));
         if (Random.value < 0.4f) Dhurate(t, pos + new Vector3(0f, madh * 0.95f, 0f), madh * 0.55f, Random.Range(-40f, 40f));
@@ -250,6 +317,7 @@ public static class Dimri
     // shkop karameleje me vija të kuqe e të bardha dhe grep në majë
     public static void Karamele(Transform t, Vector3 pos, float lart, float rotY)
     {
+        if (Identiteti.On) { Murane(t, pos, lart * 0.8f); return; }   // IDENTITETI
         var g = new GameObject("Karamelja").transform;
         g.SetParent(t, false);
         g.localPosition = pos;

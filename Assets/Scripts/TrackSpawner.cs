@@ -1593,10 +1593,34 @@ public partial class TrackSpawner : MonoBehaviour
             c = g.AddComponent<Coin>();
             c.onFinished = ReturnCoin;
         }
+        if (monedhaRend.TryGetValue(c, out var rend) || (rend = c.GetComponent<Renderer>()) != null)   // IDENTITETI: monedha ilire prej argjendi
+        {
+            monedhaRend[c] = rend;
+            var mat = Identiteti.On ? MonedhaIlire() : gold;
+            if (rend.sharedMaterial != mat) rend.sharedMaterial = mat;
+        }
         c.transform.SetParent(parent, false);
         c.transform.localPosition = localPos;
         c.transform.localRotation = Quaternion.Euler(90, 0, 0);
         c.gameObject.SetActive(true);
+    }
+
+    // IDENTITETI: materiali i monedhës ilire (kopje e arit, me ngjyrë argjendi), krijohet një herë
+    readonly Dictionary<Coin, Renderer> monedhaRend = new Dictionary<Coin, Renderer>();
+    Material monedhaIlire;
+    Material MonedhaIlire()
+    {
+        if (monedhaIlire != null) return monedhaIlire;
+        monedhaIlire = gold != null ? new Material(gold) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
+        monedhaIlire.name = "Monedha_Ilire";
+        var a = Identiteti.Argjend;
+        if (monedhaIlire.HasProperty("_BaseColor")) monedhaIlire.SetColor("_BaseColor", a);
+        if (monedhaIlire.HasProperty("_Color")) monedhaIlire.SetColor("_Color", a);
+        if (monedhaIlire.HasProperty("_Metallic")) monedhaIlire.SetFloat("_Metallic", 0.85f);
+        if (monedhaIlire.HasProperty("_Smoothness")) monedhaIlire.SetFloat("_Smoothness", 0.7f);
+        if (monedhaIlire.HasProperty("_EmissionColor") && monedhaIlire.IsKeywordEnabled("_EMISSION"))
+            monedhaIlire.SetColor("_EmissionColor", new Color(0.3f, 0.32f, 0.36f));   // shkëlqen pak edhe në botët e errëta
+        return monedhaIlire;
     }
 
     void ReturnCoin(Coin c)

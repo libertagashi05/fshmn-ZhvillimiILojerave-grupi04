@@ -139,13 +139,23 @@ public class Detyrat : MonoBehaviour
         var r = new Rect(W * 0.5f - bw * 0.5f, y, bw, bh);
         bool kryer = Time.time - kryerKoha < 2.6f;
         var oldM = GUI.matrix; var oldC = GUI.color;
-        GUIUtility.RotateAroundPivot(lek, new Vector2(W * 0.5f, 0f));
+        bool iri = Identiteti.On;   // IDENTITETI: kartë majtas nën pikët, hyn nga ana (pa litarë, pa lëkundje)
+        if (iri)
+        {
+            bw = (portret ? 300f : 320f) * s; bh = 80f * s;
+            float yk = (GameManager.PiketRect.width > 0f ? GameManager.PiketRect.yMax : HudStili.LartI + 108f * s) + 10f * s;
+            r = new Rect(Mathf.Lerp(-bw - 20f * s, HudStili.MajtasI + 14f * s, k), yk, bw, bh);
+        }
+        else GUIUtility.RotateAroundPivot(lek, new Vector2(W * 0.5f, 0f));
 
         // litarët nga maja e ekranit
-        HudStili.Litar(new Vector2(r.x + bw * 0.16f, -4f), new Vector2(r.x + bw * 0.16f, r.y + 6f * s), 4f * s);
-        HudStili.Litar(new Vector2(r.xMax - bw * 0.16f, -4f), new Vector2(r.xMax - bw * 0.16f, r.y + 6f * s), 4f * s);
-        if (kryer) HudStili.Shkelqim(r.center, bw * 0.65f, new Color(1f, 0.85f, 0.35f, 0.5f + 0.2f * Mathf.Sin(t * 10f)));
-        HudStili.PanelDruri(r);
+        if (!iri)
+        {
+            HudStili.Litar(new Vector2(r.x + bw * 0.16f, -4f), new Vector2(r.x + bw * 0.16f, r.y + 6f * s), 4f * s);
+            HudStili.Litar(new Vector2(r.xMax - bw * 0.16f, -4f), new Vector2(r.xMax - bw * 0.16f, r.y + 6f * s), 4f * s);
+        }
+        if (kryer) HudStili.Shkelqim(r.center, bw * 0.65f, iri ? new Color(1f, 0.55f, 0.35f, 0.4f + 0.2f * Mathf.Sin(t * 10f)) : new Color(1f, 0.85f, 0.35f, 0.5f + 0.2f * Mathf.Sin(t * 10f)));
+        if (iri) HudStili.Panel(r); else HudStili.PanelDruri(r);
 
         if (titSt == null)
         {
@@ -157,12 +167,13 @@ public class Detyrat : MonoBehaviour
         titSt.fontSize = Mathf.RoundToInt(11 * s); titSt.normal.textColor = HudStili.Ari;
         tekstSt.fontSize = Mathf.RoundToInt(20 * s); tekstSt.normal.textColor = Color.white;
         numSt.fontSize = Mathf.RoundToInt(13 * s); numSt.normal.textColor = new Color(1f, 0.93f, 0.8f);
-        HudStili.Tekst(new Rect(r.x, r.y + 4f * s, bw, 16f * s), kryer ? "DETYRA U KRYE" : "DETYRA", titSt, s * 0.5f);
-        HudStili.Tekst(new Rect(r.x + 10f * s, r.y + 15f * s, bw - 20f * s, 28f * s), teksti, tekstSt, s);
+        float oy = iri ? 4f * s : 0f;   // IDENTITETI: pak më poshtë, larg brezit të sipërm
+        HudStili.Tekst(new Rect(r.x, r.y + oy + 4f * s, bw, 16f * s), kryer ? "DETYRA U KRYE" : "DETYRA", titSt, s * 0.5f);
+        HudStili.Tekst(new Rect(r.x + 10f * s, r.y + oy + 15f * s, bw - 20f * s, 28f * s), teksti, tekstSt, s);
         float pm = Mathf.Clamp01(progresPara / (float)Mathf.Max(1, caku));
-        var sr = new Rect(r.x + 18f * s, r.y + 46f * s, bw - 100f * s, 12f * s);
+        var sr = new Rect(r.x + 18f * s, r.y + oy + 46f * s, bw - 100f * s, 12f * s);
         HudStili.Shirit(sr, kryer ? 1f : pm, kryer ? new Color(1f, 0.82f, 0.3f) : new Color(0.35f, 0.95f, 0.4f));
-        HudStili.Tekst(new Rect(sr.xMax, r.y + 41f * s, bw - (sr.xMax - r.x) - 16f * s, 22f * s), progresTeksti, numSt, s * 0.5f);
+        HudStili.Tekst(new Rect(sr.xMax, r.y + oy + 41f * s, bw - (sr.xMax - r.x) - 16f * s, 22f * s), progresTeksti, numSt, s * 0.5f);
         GUI.matrix = oldM;
 
         // "SHUMË MIRË!" poshtë shiritit
