@@ -84,7 +84,7 @@ public partial class TrackSpawner
         // profilet e anëve: e sigurt + e rrezikshme (rastësisht majtas/djathtas); ~15% njëra anë është sekrete
         var pA = Random.value < 0.5f ? V.Profili.ESigurt : V.Profili.ERrezikshme;
         var pB = pA == V.Profili.ESigurt ? V.Profili.ERrezikshme : V.Profili.ESigurt;
-        if (SekretCdoHere || Random.value < 0.15f) pB = V.Profili.Sekrete;
+        if (Degezimet.KaSekret(SekretCdoHere || Random.value < 0.15f)) pB = V.Profili.Sekrete;   // ZGJIMI: hapet pas 3 AFËR radhazi (fikur = 15% si më parë)
         int anaA = Random.value < 0.5f ? -1 : 1;
 
         // shigjetat në dysheme tregojnë të dyja anët
@@ -129,6 +129,9 @@ public partial class TrackSpawner
         junctions.Add(j);
         Debug.Log("Tempulli: pirun te " + (int)Prog + " m: majtas " + DegaNe(-1).profili + ", djathtas " + DegaNe(1).profili);
     }
+
+    // ZGJIMI: profili i degës në atë anë të pirunit që pret (Normal kur s'ka pirun) - shenjat në ekran
+    public V.Profili ProfiliIDeges(int ana) => deget == null ? V.Profili.Normal : DegaNe(ana).profili;
 
     Dega DegaNe(int ana) { foreach (var d in deget) if (d.ana == ana) return d; return deget[0]; }
 

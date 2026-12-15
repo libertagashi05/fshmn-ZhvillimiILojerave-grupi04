@@ -39,11 +39,14 @@ public class Kombo : MonoBehaviour
     AudioSource zeri, zeriMonedhes;
     AudioClip klipAfer, klipKombo;
 
-    static bool On => ZgjimiCilesimet.Ndezur(ZgjimiCilesimet.Celesi.Kombo);
+    public static bool On => ZgjimiCilesimet.Ndezur(ZgjimiCilesimet.Celesi.Kombo);
+    // AFËR radhazi pa pengim (Degezimet: rruga sekrete) dhe eventi i çdo AFËR-i
+    public static int AferRadhazi { get; private set; }
+    public static event System.Action UAfer;
     static ZgjimiCilesimet C => ZgjimiCilesimet.I;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void Rinis() { I = null; PiketBonus = 0; NrAfer = 0; MaxShumezuesi = 1; }
+    static void Rinis() { I = null; PiketBonus = 0; NrAfer = 0; MaxShumezuesi = 1; AferRadhazi = 0; UAfer = null; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
     static void Regjistro()
@@ -96,7 +99,7 @@ public class Kombo : MonoBehaviour
             case "jump": case "slide": KerkoKandidatin(); break;
             case "coin": Monedha(); break;
             case "stumble":
-                uPengua = true; kandidati = null;
+                uPengua = true; kandidati = null; AferRadhazi = 0;
                 if (Shumezuesi > 1) { Shumezuesi = 1; shumTekst = "x1"; komboKoha = Time.unscaledTime; }
                 monedhaRadhazi = 0; vargu = 0;
                 Emeto(transform.position + Vector3.up * 0.6f, 26, new Color(0.55f, 0.45f, 0.35f), 3f);
@@ -186,6 +189,8 @@ public class Kombo : MonoBehaviour
     void Afer()
     {
         NrAfer++;
+        AferRadhazi++;
+        UAfer?.Invoke();
         int pike = C.aferPiket * Shumezuesi;
         PiketBonus += pike;
         aferPiket = pike; aferKoha = Time.unscaledTime;
