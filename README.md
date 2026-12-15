@@ -44,3 +44,37 @@ Temat janë te `Assets/Botet/Tema_*.asset` (mund t'i ndryshosh në Inspector dhe
 
 ## Testimi
 - Menuja ka **Autopilot (test)** dhe **Testo animacionet**; raportet shkruhen te Console dhe `Logs/tempulli_testi_animacioneve.txt`, këputjet te `Logs/tempulli_keputjet.txt`, ngecjet te `Logs/tempulli_ngecjet.txt`.
+
+## Tempulli zgjohet (dega `zgjimi`)
+Tempulli është i gjallë dhe zgjohet sa më larg vrapon Arta:
+
+| Shkalla | Distanca | Çfarë ndodh |
+|---|---|---|
+| 0 Gjumi | 0–500 m | vrap i zakonshëm |
+| 1 Tempulli lëviz | ~500 m | urat shemben pas Artës, statujat rojtare hedhin gurë në korsi |
+| 2 Kulshedra zgjohet | ~1000 m | Kulshedra fluturon pas Artës, afrohet me çdo pengim, djeg korsi |
+| 3 Zemërimi | ~2000 m | boss-i: Kulshedra del përpara për 26 s; rrëzo 3 statujat e arta |
+
+Pas boss-it cikli rifillon nga shkalla 1, më i vështirë. Gjithashtu:
+- **Kontrolle të drejta:** buffer 0,15 s, coyote 0,1 s, hitbox-e 15% më të vogla dhe theks i dukshëm i pengesave.
+  Prekja e lehtë anash të pengon, nuk të vret.
+- **AFËR! dhe shumëzuesi ×1–×5:** kalim shumë pranë pengesës. Jep pikë shtesë, slow-motion të shkurtër dhe ngre shumëzuesin.
+- **Degëzimet:**
+  - e sigurt;
+  - e rrezikshme: monedha ×2, mbush fuqinë;
+  - sekrete: hapet pas 3 AFËR radhazi.
+- **Tutoriali** i nisjes së parë (prekje ose tastierë), **muzika** që shpejtohet dhe ndryshon me shkallën, butoni **Pa zë**.
+
+Çdo veçori ka çelësin e vet te menuja **Cilësimet (test)**. Me të gjithë JO, loja sillet si më parë.
+Vlerat (distancat, kohët, shpejtësitë, bonuset) janë te `Assets/Resources/ZgjimiCilesimet.asset`.
+Kodi i ri është te `Assets/Scripts/Zgjimi/`. Si kthehet loja si më parë: shih `KTHIMI.md`.
+
+## Frymëzimi nga Temple Run
+
+| Marrë si ide | Çfarë ndryshuam | Krejt e jona |
+|---|---|---|
+| Vrapi pa fund me kthesa, kërcim dhe rrëshqitje | Hitbox-e 15% më të vogla, buffer dhe coyote, prekja e lehtë anash = pengim | Shkallët e zgjimit të tempullit (gjumi → zemërimi) dhe cikli që rifillon më i vështirë |
+| Përbindëshi që të ndjek nga pas | Kulshedra afrohet me çdo pengim dhe largohet pa pengime. Gërhitja, skajet e kuqe dhe hija tregojnë sa afër është | Kulshedra si qenie e mitologjisë shqiptare dhe boss-i me 3 statuja rrëzimi |
+| Monedhat dhe matësi i fuqisë | Shumëzuesi ×1–×5 nga vargjet e monedhave dhe AFËR. Tingulli i monedhës ngjitet gjatë vargut | "AFËR!" me slow-motion dhe rruga sekrete që hapet vetëm me 3 AFËR radhazi |
+| Pirunët me dy rrugë | Shenja të qarta në ekran dhe profile rreziku/shpërblimi | Urat që shemben pas Artës dhe statujat që kthejnë kokën dhe hedhin gurë |
+| Pengesat dhe vdekja | Çdo sulm paralajmëron ≥ 1 s (dritë, rreth i kuq, tingull), që vdekja të ndihet gabim i lojtarit | Portalet në botë të ndryshme, litari, vagoni dhe akulli (para zgjimit) |

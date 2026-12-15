@@ -244,6 +244,7 @@ public class ArtaAnimMatesi : MonoBehaviour
             + ", Kulshedra shfaqje " + Kulshedra.NrShfaqje + " zjarre " + Kulshedra.NrZjarre
             + ", sekrete " + Degezimet.NrSekrete + ", mbushje rreziku " + Degezimet.NrMbushje
             + ", boss " + Boss.NrBoss + " (fitore " + Boss.NrFitore + ", statuja " + Boss.NrStatujaRrezuar + ", sulme " + Boss.NrSulme + ")"
+            + ", tutoriali hapa " + Tutoriali.NrHapa
             + " | refuzime (lojtari/kthesa/litari/dyshemeja/pengesa): " + string.Join("/", ZgjimiNgjarjet.Refuzime));   // ZGJIMI
         foreach (var kv in theksetSipasSkenes) sb.AppendLine("theksi i pengesave (" + kv.Key + "): " + kv.Value);   // ZGJIMI
         sb.Append("koha në gjendje:");

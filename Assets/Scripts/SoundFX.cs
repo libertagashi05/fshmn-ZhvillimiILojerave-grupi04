@@ -11,6 +11,7 @@ public class SoundFX : MonoBehaviour
     float litariVol;
     AudioClip coin, jump, slide, turn, step, die, lane, rumble, whoosh, boom, fuqi, tik;
     public static bool Muted;
+    public AudioSource Muzika => music;   // ZGJIMI: AudioIRi (muzika shpejtohet me vrapin)
 
     void Awake()
     {
