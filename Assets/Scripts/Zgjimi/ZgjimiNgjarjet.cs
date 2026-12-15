@@ -68,6 +68,7 @@ public class ZgjimiNgjarjet : MonoBehaviour
         Shembja_Perditeso();
 
         if (TempulliZgjohet.Shkalla < 1) { tjetra = -1f; return; }
+        if (Boss.Aktiv) { tjetra = Time.time + 4f; return; }   // gjatë boss-it sulmon vetëm Kulshedra
         if (tjetra < 0f) tjetra = Time.time + Random.Range(4f, 8f);   // ngjarja e parë pak pas zgjimit
         if (Time.time < tjetra || Zene) return;
         // radha: statuja dy herë më shpesh se ura
@@ -226,7 +227,7 @@ public class ZgjimiNgjarjet : MonoBehaviour
         for (int s = 0; s < 2; s++)
             syte[s] = Pjese(koka, PrimitiveType.Cube, new Vector3(s == 0 ? -0.17f : 0.17f, 0.06f, 0.36f), new Vector3(0.16f, 0.08f, 0.04f), matSyte);
         guri = Pjese(null, PrimitiveType.Sphere, Vector3.zero, Vector3.one * 1.1f, matGuri, true).transform;
-        guri.name = "Guri_Statujes";
+        guri.name = "Blloku_GuriStatujes";   // "Blloku": autopiloti i testeve ndërron korsi
         guri.gameObject.AddComponent<Obstacle>();
         guri.gameObject.SetActive(false);
         shenja = Pjese(null, PrimitiveType.Cylinder, Vector3.zero, new Vector3(1.5f, 0.015f, 1.5f), matShenja).transform;

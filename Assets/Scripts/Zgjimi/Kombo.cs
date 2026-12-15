@@ -43,6 +43,8 @@ public class Kombo : MonoBehaviour
     // AFËR radhazi pa pengim (Degezimet: rruga sekrete) dhe eventi i çdo AFËR-i
     public static int AferRadhazi { get; private set; }
     public static event System.Action UAfer;
+    // shpërblime nga sistemet e tjera (boss-i); hyn te pikët edhe me Kombo fikur
+    public static void ShtoBonus(int pike) => PiketBonus += pike;
     static ZgjimiCilesimet C => ZgjimiCilesimet.I;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

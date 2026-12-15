@@ -16,7 +16,7 @@ public class Kulshedra : MonoBehaviour
     static ZgjimiCilesimet C => ZgjimiCilesimet.I;
 
     // a është Kulshedra në ndjekje (PlayerController e pyet për pengimin e dytë)
-    public static bool Aktive => I != null && I.ndjek && !I.largohet;
+    public static bool Aktive => I != null && I.ndjek && !I.largohet && !I.NeBoss;
     public static float DritarjaKapjes(float pa) => Aktive ? C.kulshedraKohaKapjes : pa;
     public static string Arsyeja(string pa) => Aktive ? "u pengua dy herë – të kapi Kulshedra" : pa;
     // Faza 6: gjatë boss-it Kulshedra fluturon përpara (s'ndjek nga pas)
@@ -68,7 +68,7 @@ public class Kulshedra : MonoBehaviour
         if (!luan && !player.IsDead) return;
         Gjurma();
 
-        bool duhet = TempulliZgjohet.On && TempulliZgjohet.Shkalla >= 2 && !NeBoss;
+        bool duhet = TempulliZgjohet.On && (TempulliZgjohet.Shkalla >= 2 || NeBoss);
         if (duhet && (!ndjek || largohet) && !player.IsDead) Shfaq();
         else if (!duhet && ndjek && !largohet) largohet = true;   // cikli rifilloi ose boss-i: largohet
         if (!ndjek) return;
@@ -87,6 +87,10 @@ public class Kulshedra : MonoBehaviour
         if (largohet && gap >= 59f) { Fshih(); return; }
         Afersia = Mathf.InverseLerp(C.kulshedraLarg + 4f, C.kulshedraAfer, gap);
 
+        // boss-i: kalon butë përpara Artës dhe kthehet pas kur mbaron
+        paraK = Mathf.MoveTowards(paraK, NeBoss && !player.IsDead ? 1f : 0f, dt / 1.6f);
+        if (NeBoss) { perm = 0f; gap = Mathf.Max(gap, C.kulshedraLarg); }
+        if (paraK > 0f) Afersia = Mathf.Min(Afersia, 1f - paraK);
         Pergatit();
         Trupi(kapi);
         Zjarri_Perditeso();
@@ -95,7 +99,7 @@ public class Kulshedra : MonoBehaviour
             zeriLoop.volume = SoundFX.Muted ? 0f : C.kulshedraZeri * (0.15f + 0.85f * Afersia * Afersia);
             zeriLoop.pitch = 0.9f + 0.25f * Afersia;
         }
-        if (!player.IsDead && luan && !largohet && Time.time >= zjarriTjeter) Zjarri_Nis();
+        if (!player.IsDead && luan && !largohet && !NeBoss && Time.time >= zjarriTjeter) Zjarri_Nis();
     }
 
     void Gjurma()
@@ -215,7 +219,7 @@ public class Kulshedra : MonoBehaviour
         zjarri.name = "Zgjimi_ShenjaZjarrit";
         zjarri.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         zjarri.gameObject.SetActive(false);
-        var gz = new GameObject("Zjarri i Kulshedrës");   // emri del te arsyeja e vdekjes
+        var gz = new GameObject("Blloku_ZjarriKulshedres");   // emri del te arsyeja e vdekjes; "Blloku" = autopiloti ndërron korsi
         zjarriKutia = gz.AddComponent<BoxCollider>();
         gz.AddComponent<Obstacle>();
         gz.SetActive(false);
@@ -289,6 +293,7 @@ public class Kulshedra : MonoBehaviour
             float vala = Mathf.Sin(koha * 3.2f - i * 0.55f);
             p += side * (vala * 0.9f * (0.4f + i / (float)NrSeg)) + up * (h + Mathf.Sin(koha * 2.1f - i * 0.45f) * 0.45f);
             p.y = Mathf.Max(p.y, player.GroundY + 0.8f);
+            if (paraK > 0f) p = Vector3.Lerp(p, PikaPara(i + 1, koha), Mathf.SmoothStep(0f, 1f, paraK));
             seg[i].position = p;
             if (i < NrSeg - 1) seg[i].rotation = Quaternion.LookRotation(seg[i].position - seg[i + 1].position + fw * 0.01f);
             else seg[i].rotation = Quaternion.LookRotation(fw);
@@ -297,6 +302,10 @@ public class Kulshedra : MonoBehaviour
         Vector3 kp = PikaNe(d0);
         kp.y = player.GroundY + h + 0.3f;
         if (kapi) kp = Vector3.Lerp(kp, player.transform.position + up * 1.2f - player.Forward * 0.6f, Mathf.Clamp01((4f - gap) / 3f));
+        if (paraK > 0f) kp = Vector3.Lerp(kp, PikaPara(0, koha), Mathf.SmoothStep(0f, 1f, paraK));
+        // e goditur nga statuja: koka hidhet lart e mbrapa
+        float g = Time.time - goditurKoha;
+        if (g < 0.6f) kp += (up * 1.2f + player.Forward * 1.5f) * Mathf.Sin(g / 0.6f * Mathf.PI);
         koka.position = kp;
         Vector3 nga = player.transform.position + up * 1.0f - kp;
         if (nga.sqrMagnitude > 0.01f) koka.rotation = Quaternion.Slerp(koka.rotation, Quaternion.LookRotation(nga), 1f - Mathf.Exp(-8f * Time.deltaTime));
@@ -322,6 +331,17 @@ public class Kulshedra : MonoBehaviour
 
     ParticleSystem.EmitParams ep;
 
+    // boss-i: pozicioni i pjesës i (0 = koka) përpara Artës; trupi shtrihet larg saj, me valë
+    Vector3 PikaPara(int i, float koha)
+    {
+        Vector3 fw = player.Forward, side = Vector3.Cross(Vector3.up, fw);
+        float d = C.bossLargesia + i * 0.95f;
+        Vector3 p = player.transform.position + fw * d;
+        p.y = player.GroundY + C.bossLartesia + Mathf.Sin(koha * 2.1f - i * 0.45f) * 0.5f;
+        p += side * (Mathf.Sin(koha * 0.8f) * 2.2f + Mathf.Sin(koha * 3.2f - i * 0.55f) * 0.8f * (i / (float)NrSeg));
+        return p;
+    }
+
     // =====================================================================
     // Zjarri në korsi
     // =====================================================================
@@ -332,6 +352,19 @@ public class Kulshedra : MonoBehaviour
     float zjKoha, zjarriTjeter;
     Vector3 zjQendra, zjDrejtimi;
     float zjEmeto;
+
+    // Faza 6: boss-i e thërret për sulmin me zjarr (true = nisi)
+    public bool SulmoMeZjarr()
+    {
+        if (!ndjek || zjGj != GjZjarrit.Asgje) return false;
+        Pergatit();
+        Zjarri_Nis();
+        return zjGj != GjZjarrit.Asgje;
+    }
+
+    // Faza 6: statuja e rrëzimi e goditi (koka dridhet dhe ulërin)
+    public void Goditu() { goditurKoha = Time.time; Luaj(klipUlerima, 1f); }
+    float goditurKoha = -100f, paraK;
 
     void Zjarri_Nis()
     {
