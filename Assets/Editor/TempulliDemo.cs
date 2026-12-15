@@ -17,11 +17,12 @@ public static class TempulliDemo
 {
     const string Active = "TempulliDemoAktiv";
     const string RequestFile = "regjistro_demo.txt";
-    const float MaxSeconds = 130f;
+    const string EmriKey = "TempulliDemoEmri", MaksKey = "TempulliDemoMaks";
+    static float MaxSeconds => SessionState.GetFloat(MaksKey, 130f);
     static RecorderController rc;
     static float deadAt = -1f;
 
-    public static string VideoPath => Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Recordings", "Tempulli_Demo.mp4");
+    public static string VideoPath => Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Recordings", SessionState.GetString(EmriKey, "Tempulli_Demo") + ".mp4");
 
     static TempulliDemo()
     {
@@ -40,14 +41,19 @@ public static class TempulliDemo
     }
 
     [MenuItem("Tempulli/Regjistro video demo")]
-    public static void Regjistro()
+    public static void Regjistro() => Regjistro("Tempulli_Demo", true, 130f);
+
+    // emri i videos, demoLoje = autopiloti "demo" i GameManager-it (false: thirrësi e përgatit vetë lojën), maks = sekonda
+    public static void Regjistro(string emri, bool demoLoje, float maks)
     {
         if (EditorApplication.isPlaying) { Log("ndal Play-in fillimisht, pastaj regjistro demon."); return; }
         // demo nis nga skena kryesore (vetëm nëse skena e hapur s'ka ndryshime të paruajtura)
         var active = EditorSceneManager.GetActiveScene();
         const string main = "Assets/Scenes/Game.unity";
         if (active.path != main && !active.isDirty && File.Exists(main)) EditorSceneManager.OpenScene(main);
-        PlayerPrefs.SetInt("TempulliDemo", 1);
+        SessionState.SetString(EmriKey, emri);
+        SessionState.SetFloat(MaksKey, maks);
+        if (demoLoje) PlayerPrefs.SetInt("TempulliDemo", 1);
         PlayerPrefs.Save();
         SessionState.SetBool(Active, true);
         Log("po hyn në Play (" + EditorSceneManager.GetActiveScene().path + ")...");
@@ -122,6 +128,7 @@ public static class TempulliDemo
         rc = null;
         SessionState.SetBool(Active, false);
         Log("regjistrimi mbaroi -> " + VideoPath);
+        SessionState.EraseString(EmriKey); SessionState.EraseFloat(MaksKey);
     }
 
     static void Log(string msg)

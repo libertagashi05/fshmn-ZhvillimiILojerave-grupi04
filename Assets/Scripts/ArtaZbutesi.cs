@@ -18,11 +18,12 @@ public class ArtaZbutesi : MonoBehaviour
     Vector3 lastRawHip, lastOutHip, hipOffset;
     float t = 1f;
     bool ready;
+    Animator anim;
     static int logs;
 
     void Start()
     {
-        var anim = GetComponent<Animator>();
+        anim = GetComponent<Animator>();
         var list = new List<Transform>();
         if (anim != null && anim.isHuman)
         {
@@ -37,6 +38,16 @@ public class ArtaZbutesi : MonoBehaviour
         lastRaw = new Quaternion[bones.Length]; lastOut = new Quaternion[bones.Length]; offset = new Quaternion[bones.Length];
     }
 
+    // shpejtësia e luajtjes së gjendjes aktuale (dhe të ardhshmes gjatë kalimit), të paktën 1
+    public static float Ritmi(Animator a)
+    {
+        if (a == null || !a.isActiveAndEnabled) return 1f;
+        var s = a.GetCurrentAnimatorStateInfo(0);
+        float r = Mathf.Abs(s.speed * s.speedMultiplier);
+        if (a.IsInTransition(0)) { var n = a.GetNextAnimatorStateInfo(0); r = Mathf.Max(r, Mathf.Abs(n.speed * n.speedMultiplier)); }
+        return Mathf.Max(1f, r);
+    }
+
     void LateUpdate()
     {
         float dt = Time.deltaTime;
@@ -48,7 +59,8 @@ public class ArtaZbutesi : MonoBehaviour
             ready = true; return;
         }
         // kërcim = një kockë rrotullohet më shpejt se lejohet (krahasuar me pozën e papërpunuar të frame-it të kaluar)
-        float lim = maxDegPerSec * dt;
+        // kufiri ndjek ritmin e animacionit: vrapi i shpejtuar (RunSpeed deri ~4) ka rrotullime të vërteta më të shpejta
+        float lim = maxDegPerSec * Ritmi(anim) * dt;
         bool pop = false; float maxA = 0f; int maxI = 0;
         for (int i = 0; i < bones.Length; i++)
         {

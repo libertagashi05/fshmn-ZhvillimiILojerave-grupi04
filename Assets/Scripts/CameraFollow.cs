@@ -39,6 +39,8 @@ public class CameraFollow : MonoBehaviour
     static readonly RaycastHit[] hits = new RaycastHit[16];
     static readonly Collider[] over = new Collider[64];
     float liftNow;
+    float litariNow;                      // 0..1: sa "në litar" është kamera (hyrje dhe kthim i butë)
+    public float litariPrapa = 2f, litariLart = 0.6f, litariFov = 7f;
 
     bool UseCM => cmRun != null && cmBody != null && cmLook != null;
 
@@ -73,13 +75,14 @@ public class CameraFollow : MonoBehaviour
         float jumpPart = Mathf.Max(0f, p.y - player.GroundY) * jumpFollow;
         if (player.OnZipline) jumpPart = p.y - player.GroundY;   // te litari ndjek plotësisht
         slideNow = Mathf.Lerp(slideNow, player.IsSliding ? 1f : 0f, 1f - Mathf.Exp(-8f * dt));
+        litariNow = Mathf.Lerp(litariNow, player.OnZipline ? 1f : 0f, 1f - Mathf.Exp(-(player.OnZipline ? 2.5f : 1.6f) * dt));
         // pranverë e vogël për uljen
         dipVel += (-dip * 60f - dipVel * 11f) * dt;
         dip += dipVel * dt;
 
         Vector3 basePos = new Vector3(p.x, groundY + jumpPart, p.z);
         Vector3 head = basePos + Vector3.up * 1.7f;
-        Vector3 target = basePos - fwd * back + Vector3.up * (up - slideNow * slideDrop + dip * 0.35f);
+        Vector3 target = basePos - fwd * (back + litariNow * litariPrapa) + Vector3.up * (up - slideNow * slideDrop + dip * 0.35f + litariNow * litariLart);
 
         // shmang muret (jo pengesat dhe jo vetë Artën)
         Vector3 d = target - head;
@@ -105,9 +108,10 @@ public class CameraFollow : MonoBehaviour
         if (player.maxSpeed > player.startSpeed)
         {
             float s01 = Mathf.Clamp01((player.Speed - player.startSpeed) / (player.maxSpeed - player.startSpeed));
-            fov = baseFov + s01 * speedFov + (player.OnZipline ? 4f : 0f);
+            fov = baseFov + s01 * speedFov;
         }
         fov += (player.SpeedMultiplier - 1f) * 14f;   // vrapi i shpejtë (fuqia): ndjesi shpejtësie
+        fov += litariNow * litariFov;                  // litari: pak më i gjerë, kthehet butë pas uljes
 
         if (UseCM)
         {

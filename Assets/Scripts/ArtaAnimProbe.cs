@@ -48,7 +48,7 @@ public class ArtaAnimProbe : MonoBehaviour
     {
         foreach (var n in new[] { "Vrapi", "Kercimi_Ngritje", "Kercimi_Ajer", "Kercimi_Renie", "Ulja", "Rreshqitja_Hyrje", "Rreshqitja",
                                   "Rreshqitja_Dalje", "Kthesa_Majtas", "Kthesa_Djathtas", "Litari", "Pengimi", "Vdekja",
-                                  "Kercimi_Salto", "Renia_E_Gjate", "Vagoni", "Vagoni_Ulur", "Akulli" })
+                                  "Kercimi_Salto", "Renia_E_Gjate", "Vagoni", "Vagoni_Ulur", "Akulli", "Litari_Kapja", "Vdekja_Humnere", "Vdekja_Kapur" })
             if (s.IsName(n)) return n;
         return "?";
     }
@@ -83,7 +83,7 @@ public class ArtaAnimProbe : MonoBehaviour
             prev2[i] = prev[i];
             prev[i] = bones[i].localRotation;
             if (w > (peakByState.TryGetValue(st, out var pk) ? pk : 0f)) peakByState[st] = w;
-            if (w > snapDegPerSec)
+            if (w > snapDegPerSec * ArtaZbutesi.Ritmi(anim))   // vrapi i shpejtuar ka rrotullime më të shpejta
             {
                 snaps++; if (w > worst) { worst = w; worstWhere = bones[i].name + " te " + st + " (" + player.Speed.ToString("0") + " m/s)"; }
                 if (detail < 12)

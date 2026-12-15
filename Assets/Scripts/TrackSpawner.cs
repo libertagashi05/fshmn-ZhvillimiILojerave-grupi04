@@ -1,11 +1,12 @@
 using System.Collections.Generic;
 using UnityEngine;
+using V = Tempulli.Veshtiresia;
 
 // Tempulli i Humbur - shtegu pa fund mbi re: urë guri e artë me harqe poshtë, bordura të gdhendura,
 // porta me çati tjegullash, kulla anash, shkëmbinj-kulla në largësi dhe det resh poshtë.
 // Pengesat: "Rrenja" (kërce), "Porta" (rrëshqit, edhe trungu i rënë), "Blloku" (anohu), gropa (kërce), kthesa.
 // Pjesë të veçanta: gjysmë-shtegu (anohu në anën që ka dysheme), lumi (vrapo nëpër ujë), litari (kapet vetë).
-public class TrackSpawner : MonoBehaviour
+public partial class TrackSpawner : MonoBehaviour
 {
     public static TrackSpawner Instance { get; private set; }
 
@@ -15,6 +16,10 @@ public class TrackSpawner : MonoBehaviour
         public Vector3 newDir;
         public int turn;      // -1 majtas, 1 djathtas
         public bool passed;
+        // rruga me zgjedhje (TrackSpawner.Rruget.cs): të dyja anët janë të hapura; lojtari zgjedh kur kthehet
+        public bool piruni;
+        public Vector3 anash;
+        public void Zgjidh(int ana) { turn = ana; newDir = anash * ana; }
     }
 
     public class Zipline
@@ -243,6 +248,127 @@ public class TrackSpawner : MonoBehaviour
 
     void Awake() { Instance = this; }
 
+    // ---------------- PBT 10: vështirësia e kontrolluar matematikisht ----------------
+    // Çdo rresht i ri pengesash kontrollohet kundrejt pengesës së fundit me modelin d_min(v) (Assets/Scripts/Veshtiresia).
+    // Dinamike: pengesa pranohet, merr korsi tjetër të lirë, zhvendoset përpara ose hiqet, që të mbetet gjithmonë
+    // të paktën një veprim i realizueshëm. Fikse: gjeneratori i vjetër (distanca fikse), vetëm regjistrohet.
+    // F9 ndërron modin, F10 shfaq panelin e modelit (vetëm në Editor / build zhvillimi).
+    public static V.Modi ModiDistances = V.Modi.Dinamike;
+    public static bool ShfaqModelin;
+    // numëruesit ndahen sipas modit: [0] = Fikse, [1] = Dinamike
+    public static int[] PbtCifte = new int[2], PbtTePamundura = new int[2], PbtNdryshimKorsie = new int[2], PbtZhvendosje = new int[2], PbtHequr = new int[2];
+    static int PbtM => (int)ModiDistances;
+    // pa "domain reload" (Enter Play Mode Options) statikët mbeten nga loja e kaluar: rinisen në çdo Play
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void PbtRiniso()
+    {
+        ModiDistances = V.Modi.Dinamike; ShfaqModelin = false; PbtFundit = "";
+        PbtCifte = new int[2]; PbtTePamundura = new int[2]; PbtNdryshimKorsie = new int[2]; PbtZhvendosje = new int[2]; PbtHequr = new int[2];
+    }
+    public static string PbtFundit = "";
+    public V.Parametrat veshtiresia = new V.Parametrat();
+    V.Pengesa? pengesaFundit;
+    System.IO.StreamWriter pbtLog;
+
+    void SinkronizoModelin()
+    {
+        var p = veshtiresia;
+        p.gjeresiaKorsise = laneWidth;
+        p.tolerancaKorsie = Mathf.Max(0.05f, laneWidth - laneWidth * 0.85f * 0.5f - p.rrezja);
+        if (player == null) return;
+        p.gravitet = -player.gravity; p.rritjaRenies = player.fallGravityMultiplier; p.lartesiaKercimit = player.jumpHeight;
+        p.kohaRreshqitjes = player.slideTime; p.shpejtesiaAnash = player.tiltSpeed; p.vonesaAnash = player.lateralSmoothTime;
+        p.v0 = player.startSpeed; p.vMax = player.maxSpeed; p.nxitimi = player.acceleration;
+        var cc = player.GetComponent<CharacterController>();
+        if (cc != null) { p.rrezja = cc.radius; p.lartesiaNeRreshqitje = cc.height * 0.45f; }
+        p.tolerancaKorsie = Mathf.Max(0.05f, laneWidth - laneWidth * 0.85f * 0.5f - p.rrezja);
+    }
+
+    // shpejtësia kur Arta arrin te pozicioni s i shtegut: v² = v₀² + 2·a·Δs (ose shpejtësia e testit)
+    float ShpejtesiaTe(float s)
+    {
+        if (player == null) return veshtiresia.vMax;
+        if (PlayerController.TestSpeed > 0f) return PlayerController.TestSpeed;
+        return V.Modeli.ShpejtesiaNe(Mathf.Max(player.Speed, player.startSpeed), player.acceleration, s - player.Distance, player.maxSpeed);
+    }
+
+    static V.Lloji LlojiPbt(int type) => type == 0 ? V.Lloji.Rrenja : type == 1 ? V.Lloji.Porta : type == 2 ? V.Lloji.Blloqe
+                                        : type == 3 ? V.Lloji.Grope : V.Lloji.Trungu;
+    static int KorsiaNga(int lire) { for (int k = -1; k <= 1; k++) if ((lire & V.Pengesa.Maska(k)) != 0) return k; return 0; }
+
+    // kontrolli i një rreshti (z lokale në pjesën që po ndërtohet): false = hiqet; z dhe korsitë e lira mund të ndryshojnë
+    bool PbtKontrollo(V.Lloji lloji, ref float z, ref int lire, float zMax, float faktoriV = 1f)
+    {
+        if (!PasLitarit(ref z, zMax)) { PbtHequr[PbtM]++; return false; }   // litari: jo shumë afër pikës së uljes
+        var b = V.Pengesa.Krijo(lloji, trackDist + z, lire);
+        float v = ShpejtesiaTe(b.s) * faktoriV;
+        var vend = V.Vendimi.Pranohet;
+        if (ModiDistances == V.Modi.Dinamike) vend = V.Gjeneratori.Rregullo(veshtiresia, pengesaFundit, ref b, v, trackDist + zMax);
+        PbtShkruaj(pengesaFundit, b, v, vend);
+        if (vend == V.Vendimi.Hiqet) { PbtHequr[PbtM]++; return false; }
+        if (vend == V.Vendimi.NdryshohetKorsia) PbtNdryshimKorsie[PbtM]++;
+        if (vend == V.Vendimi.Zhvendoset) PbtZhvendosje[PbtM]++;
+        pengesaFundit = b; z = b.s - trackDist; lire = b.lire;
+        return true;
+    }
+
+    void PbtShkruaj(V.Pengesa? a, V.Pengesa b, float v, V.Vendimi vend)
+    {
+        bool kaA = a.HasValue;
+        float d = kaA ? b.s - a.Value.s : -1f, dm = kaA ? V.Modeli.DistancaMin(veshtiresia, a.Value, b, v) : 0f;
+        bool ok = !kaA || d >= dm - 1e-3f;
+        if (kaA && vend != V.Vendimi.Hiqet) { PbtCifte[PbtM]++; if (!ok) PbtTePamundura[PbtM]++; }
+        if (kaA) PbtFundit = a.Value.lloji + " → " + b.lloji + (b.Anash ? " (" + V.Pengesa.KorsiteTekst(b.lire) + ")" : "") + ": D = " + d.ToString("0.0")
+                             + " m, d_min = " + dm.ToString("0.0") + " m" + (vend == V.Vendimi.Pranohet ? (ok ? "  ✓" : "  E PAMUNDUR") : "  → " + vend);
+        if (!(Application.isEditor || Debug.isDebugBuild)) return;
+        try
+        {
+            if (pbtLog == null)
+            {
+                string path = System.IO.Path.Combine(System.IO.Directory.GetParent(Application.dataPath).FullName, "Logs", "pbt10_loja.csv");
+                bool iRi = !System.IO.File.Exists(path);
+                pbtLog = new System.IO.StreamWriter(path, true);
+                if (iRi) pbtLog.WriteLine("koha,modi,s_m,v_ms,A,B,D_m,d_min_m,realizueshem,vendimi");
+            }
+            var c = System.Globalization.CultureInfo.InvariantCulture;
+            pbtLog.WriteLine(string.Join(",", System.DateTime.Now.ToString("HH:mm:ss"), ModiDistances, b.s.ToString("0.0", c), v.ToString("0.00", c),
+                kaA ? a.Value.lloji.ToString() : "-", b.lloji + (b.Anash ? ":" + V.Pengesa.KorsiteTekst(b.lire) : ""),
+                kaA ? d.ToString("0.00", c) : "", kaA ? dm.ToString("0.00", c) : "", ok ? 1 : 0, vend));
+            if (PbtCifte[PbtM] % 20 == 0) pbtLog.Flush();
+        }
+        catch (System.Exception) { }
+    }
+
+    void OnDestroy() { try { pbtLog?.Flush(); pbtLog?.Dispose(); } catch (System.Exception) { } }
+
+    GUIStyle pbtStil;
+    static string Perq(int m) => PbtCifte[m] == 0 ? "" : "  (" + (100f * (PbtCifte[m] - PbtTePamundura[m]) / PbtCifte[m]).ToString("0.0") + "% të realizueshme)";
+    void OnGUI()
+    {
+        if (!(Application.isEditor || Debug.isDebugBuild)) return;
+        var e = Event.current;
+        if (e.type == EventType.KeyDown && e.keyCode == KeyCode.F10) { ShfaqModelin = !ShfaqModelin; e.Use(); }
+        if (e.type == EventType.KeyDown && e.keyCode == KeyCode.F9)
+        { ModiDistances = ModiDistances == V.Modi.Dinamike ? V.Modi.Fikse : V.Modi.Dinamike; e.Use(); }
+        if (!ShfaqModelin || player == null) return;
+        float sk = Screen.height / 1080f;
+        if (pbtStil == null) pbtStil = new GUIStyle(GUI.skin.label) { richText = true, wordWrap = true };
+        pbtStil.fontSize = Mathf.RoundToInt(20 * sk);
+        var r = new Rect(16 * sk, Screen.height - 262 * sk, 860 * sk, 246 * sk);
+        GUI.color = new Color(0, 0, 0, 0.62f); GUI.DrawTexture(r, Texture2D.whiteTexture); GUI.color = Color.white;
+        float v = player.Speed;
+        var p = veshtiresia;
+        var rr = V.Pengesa.Krijo(V.Lloji.Rrenja, 0f);
+        float dRr = V.Modeli.DistancaMin(p, rr, rr, v);
+        float dBl = V.Modeli.DistancaMin(p, V.Pengesa.Krijo(V.Lloji.Blloqe, 0f, 1), V.Pengesa.Krijo(V.Lloji.Blloqe, 0f, 4), v);
+        GUI.Label(new Rect(r.x + 14 * sk, r.y + 8 * sk, r.width - 28 * sk, r.height - 16 * sk),
+            "<b>PBT 10 · Modeli i vështirësisë</b>   modi: <b>" + (ModiDistances == V.Modi.Dinamike ? "<color=#8ee08e>Dinamike</color>" : "<color=#ffb070>Fikse</color>") + "</b>  (F9)\n" +
+            "v = " + v.ToString("0.0") + " m/s   t_r = " + p.tReagim.ToString("0.00") + " s   d_min(rrënjë→rrënjë) = " + dRr.ToString("0.0") + " m   d_min(blloqe M→D) = " + dBl.ToString("0.0") + " m\n" +
+            "<color=#ffb070>Fikse</color>: çifte " + PbtCifte[0] + ", të pamundura <b>" + PbtTePamundura[0] + "</b>" + Perq(0) + "\n" +
+            "<color=#8ee08e>Dinamike</color>: çifte " + PbtCifte[1] + ", të pamundura <b>" + PbtTePamundura[1] + "</b>" + Perq(1) + "   (korsi " + PbtNdryshimKorsie[1] + ", zhvendosje " + PbtZhvendosje[1] + ", hequr " + PbtHequr[1] + ")\n" +
+            "e fundit: " + PbtFundit, pbtStil);
+    }
+
     void Start()
     {
         var preview = GameObject.Find("Shtegu_Paraprak");
@@ -258,6 +384,7 @@ public class TrackSpawner : MonoBehaviour
         laneWidth = Mathf.Min(laneWidth, pathWidth * 0.3f);
         if (vagon) laneWidth = 0.01f;   // vagoni: monedhat dhe fuqitë në mes të shinave
         if (player != null) { player.laneWidth = laneWidth; player.maxLateral = vagon ? 0.05f : H - 0.6f; }
+        SinkronizoModelin();
         deckCur = deck;
         if (dimer) Dimri.Pergatit(this);
         if (nature != null)
@@ -353,6 +480,7 @@ public class TrackSpawner : MonoBehaviour
     {
         j.passed = true;
         junctions.RemoveAll(x => x.passed);
+        if (j.piruni) ZgjidhDegen(j);   // rruga me zgjedhje: dega tjetër bie, gjenerimi vazhdon te e zgjedhura
     }
 
     static readonly Unity.Profiling.ProfilerMarker mSpawn = new Unity.Profiling.ProfilerMarker("Tempulli.SpawnNext"),
@@ -361,10 +489,12 @@ public class TrackSpawner : MonoBehaviour
     void SpawnNext()
     {
         using var _prof = mSpawn.Auto();   // duket te Profiler-i si "Tempulli.SpawnNext"
+        if (PirunNePritje) return;          // rruga me zgjedhje: pret derisa lojtari të zgjedhë degën
+        PerditesoProfilin();
         untilTurn--;
         sinceSpecial++;
         sincePower++;
-        if (untilTurn <= 0 && count > 4) { SpawnJunction(); untilTurn = Random.Range(5, 9); }
+        if (untilTurn <= 0 && count > 4) { if (DuhetPirun()) SpawnPirun(); else SpawnJunction(); untilTurn = Random.Range(5, 9); }
         // portali: vetëm në pjesë të drejtë, jo pas kthese, jo para kthese dhe jo menjëherë pas lumit/litarit/gjysmë-shtegut
         else if (!PamjaKontrolli.TestAktiv && trackDist >= nextPortal && count > 5 && !afterTurn && untilTurn > 2 && sinceSpecial > 1)
         {
@@ -375,7 +505,7 @@ public class TrackSpawner : MonoBehaviour
         }
         else if (!vagon && count > 7 && sinceSpecial > 3 && !afterTurn && untilTurn > 2 && Random.value < (teposhte ? 0.45f : 0.35f))
         {
-            float r = Random.value;
+            float r = TestLitari && Prog > 350f ? 0.1f : Random.value;   // TestLitari: vetëm testi i animacioneve
             if (teposhte && r < 0.5f) SpawnTeposhte();
             else if (r < 0.25f && Prog > 350f) SpawnZipline();
             else if (r < 0.6f) SpawnRiver();
@@ -405,20 +535,31 @@ public class TrackSpawner : MonoBehaviour
         float L = segmentLength;
         bool safe = count < 4;
 
-        var rows = new List<(float z, int type)>();
+        var rows = new List<(float z, int type, int free)>();
         // pengesat: zakonisht një për segment (24 m), disa segmente bosh; pas 700 m ndonjëherë dy
-        if (!safe && !afterTurn)
+        if (!safe && !afterTurn && !degaPaPengesa)
         {
             float empty = Prog < 300f ? 0.35f : (Prog < 900f ? 0.22f : 0.12f);
+            empty = V.Profilet.Bosh(profiliGjenerimit, empty);          // rruga me zgjedhje: dendësia sipas profilit
+            float pr2 = V.Profilet.RreshtiDyte(profiliGjenerimit, Prog);  // Normal: 0.3 pas 700 m, si më parë
             if (Random.value > empty)
             {
                 float z = Random.Range(L * 0.3f, L * 0.55f);
-                rows.Add((z, Lloji(5)));
-                if (!beforeTurn && Prog > 700f && Random.value < 0.3f)
-                    rows.Add((z + Random.Range(10f, 12f), Lloji(3)));
+                rows.Add((z, Lloji(5), Random.Range(-1, 2)));
+                if (!beforeTurn && pr2 > 0f && Random.value < pr2)
+                    rows.Add((z + Random.Range(10f, 12f), Lloji(3), Random.Range(-1, 2)));
             }
         }
         afterTurn = false;
+        // PBT 10: çdo rresht kontrollohet me modelin d_min(v); në vagon (ulu / anohu) modeli nuk zbatohet
+        if (!vagon)
+            for (int i = 0; i < rows.Count; i++)
+            {
+                var (rz, rt, rf) = rows[i];
+                int lire = rt == 2 ? V.Pengesa.Maska(rf) : 7;
+                if (!PbtKontrollo(LlojiPbt(rt), ref rz, ref lire, rt == 3 ? L - 1.8f : L - 1.5f)) { rows.RemoveAt(i); i--; continue; }
+                rows[i] = (rz, rt, rt == 2 ? KorsiaNga(lire) : rf);
+            }
         float gapZ = -1;
         foreach (var r in rows) if (r.type == 3) gapZ = r.z;
         if (gapZ > 0)
@@ -442,7 +583,7 @@ public class TrackSpawner : MonoBehaviour
                 case 4: FallenTree(t, z); Coins(t, Random.Range(-1, 2) * laneWidth, z - 4f, 3, 0.7f, 1.5f, false); break;
                 case 5: { int ana = Random.value < 0.5f ? -1 : 1; Anash(t, z, ana); Coins(t, 0, z - 5f, 3, 0.7f, 1.4f, false); break; }
                 case 2:
-                    int free = Random.Range(-1, 2);
+                    int free = r.free;
                     for (int lane = -1; lane <= 1; lane++)
                     {
                         if (lane == free) Coins(t, lane * laneWidth, z - 4.5f, 4, 0.8f, 1.5f, false);
@@ -452,6 +593,7 @@ public class TrackSpawner : MonoBehaviour
             }
         }
 
+        if (profiliGjenerimit == V.Profili.Sekrete && rows.Count == 0) MonedhaThesari(t, L);   // zona e thesarit
         Underside(t, L, gapZ);
         // segmenti i fundit para kthesës: udha e re fillon menjëherë pas tij, në anën e kthesës
         if (beforeTurn) { keepOutSide = nextTurn; keepOutZ = L - 3f; }
@@ -638,6 +780,7 @@ public class TrackSpawner : MonoBehaviour
         PunaEmri = "SpawnJunction";
         using var _prof = mSpawnJunction.Auto();
         var t = NewRoot("Kthesa_" + count);
+        pengesaFundit = null;   // PBT 10: kthesa është veprim më vete dhe segmenti pas saj është bosh
         int turn = nextTurn;
         nextTurn = Random.value < 0.5f ? -1 : 1;
         Vector3 side = Vector3.Cross(Vector3.up, dir);
@@ -761,13 +904,20 @@ public class TrackSpawner : MonoBehaviour
                 Block(t, "Kolona_Ari_Kapak", new Vector3(s * (H + 0.45f), 3.3f, z), new Vector3(1.4f, 0.25f, 1.4f), deckCur, false);
             }
         // gurë në lumë (anohu rreth tyre) dhe monedha në rrugën e lirë
-        for (float z = 10f; z < L - 6f; z += Random.Range(9f, 12f))
+        for (float z0 = 10f; z0 < L - 6f; z0 += Random.Range(9f, 12f))
         {
-            int free = Random.Range(-1, 2);
+            // PBT 10: korsitë e lira zgjidhen para se të vendosen gurët, që modeli t'i kontrollojë (shpejtësia në ujë ×0.9)
+            int free = Random.Range(-1, 2), lire = V.Pengesa.Maska(free);
+            for (int lane = -1; lane <= 1; lane++) if (lane != free && Random.value < 0.35f) lire |= V.Pengesa.Maska(lane);
+            if (lire == 7) continue;
+            float z = z0;
+            if (!PbtKontrollo(V.Lloji.GuraLumi, ref z, ref lire, L - 3f, 0.9f)) continue;
+            z0 = z;
+            if ((lire & V.Pengesa.Maska(free)) == 0) free = KorsiaNga(lire);
             for (int lane = -1; lane <= 1; lane++)
             {
                 if (lane == free) { Coins(t, lane * laneWidth, z - 4f, 3, 0.8f, 1.5f, false); continue; }
-                if (Random.value < 0.35f) continue;
+                if ((lire & V.Pengesa.Maska(lane)) != 0) continue;
                 var b = Block(t, "Blloku_Lumi", new Vector3(lane * laneWidth, 0.6f, z), new Vector3(laneWidth * 0.75f, 1.5f, 1.4f), null, true);
                 b.AddComponent<Obstacle>();
                 b.GetComponent<MeshRenderer>().enabled = false;
@@ -816,16 +966,12 @@ public class TrackSpawner : MonoBehaviour
         t2.localPosition = new Vector3(0, -drop, start + span);
         Deck(t2, 0, endLen);
         Underside(t2, endLen, -1);
-        // monedha përgjatë litarit, në lartësinë e trupit
-        for (int i = 0; i < 9; i++)
-        {
-            float u = 0.12f + i * 0.09f;
-            Vector3 q = Vector3.Lerp(aLocal, bLocal, u) - Vector3.up * (Mathf.Sin(u * Mathf.PI) * 0.8f + 1.4f);
-            Coins(t, 0, q.z, 1, q.y, 1f, false);
-        }
+        // monedha përgjatë litarit në modele (hark / zigzag / majtas→djathtas): Arta anohet për t'i marrë
+        MonedhatELitarit(t, aLocal, bLocal, 0.8f);
         // shkëmbinj dhe pamje anash humnerës
         Scenery(t, L);
         ziplines.Add(new Zipline { a = t.TransformPoint(aLocal), b = t.TransformPoint(bLocal), sag = 0.8f });
+        SigurohuPasLitarit(trackDist + bLocal.z, bLocal.y - (-drop));   // PBT 10: pengesa e parë larg pikës së uljes
         trackDist += L;
         cursor += dir * L + Vector3.down * drop;
         // korridori i litarit përfshin edhe zbritjen deri te platforma më poshtë

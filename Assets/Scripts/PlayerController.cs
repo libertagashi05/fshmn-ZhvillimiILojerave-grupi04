@@ -10,7 +10,7 @@ using UnityEngine.InputSystem;
 // Përplasje anash = pengohet (rojtari afrohet); dy pengime radhazi ose përplasje ballore = fund.
 // Vendoset te: GameObject "Lojtari" (me CharacterController). Referencat: animator (Arta), splash, dust, sparkle.
 [RequireComponent(typeof(CharacterController))]
-public class PlayerController : MonoBehaviour
+public partial class PlayerController : MonoBehaviour
 {
     public Animator animator;
     public ParticleSystem splash;           // spërkatjet në ujë
@@ -114,6 +114,7 @@ public class PlayerController : MonoBehaviour
         Fuqite.player = this;
         gameObject.AddComponent<MatesiFuqise>().player = this;   // matësi i fuqisë: monedhat e mbushin, dy prekje e ndezin
         gameObject.AddComponent<Detyrat>().player = this;        // detyrat sipër ekranit
+        gameObject.AddComponent<LitariEfektet>().player = this;  // grimcat e shpejtësisë në litar
         GroundY = transform.position.y;
         if (animator) modelBase = animator.transform.localRotation;
 #if ENABLE_INPUT_SYSTEM
@@ -146,6 +147,7 @@ public class PlayerController : MonoBehaviour
             kaVagonUlur = animator.HasState(0, H_VagonUlur);
             kaAkull = animator.HasState(0, H_Akulli);
             kaSalto = animator.HasState(0, H_Salto);
+            AnimPergatit();   // parametrat dhe shtresat e reja (PlayerController.Animacionet.cs)
             if (kaSalto)
                 foreach (var klip in animator.runtimeAnimatorController.animationClips)
                     if (klip.name == "JumpFlip")
@@ -167,6 +169,7 @@ public class PlayerController : MonoBehaviour
             if ((left || right) && along > -turnBufferDistance && along < 3.3f) pendingTurn = left ? -1 : 1;
             if (pendingTurn != 0 && along >= -1.6f && along < 3.3f)
             {
+                if (j.piruni) j.Zgjidh(pendingTurn);   // rruga me zgjedhje: të dyja anët janë të hapura
                 if (pendingTurn == j.turn) DoTurn(j, spawner);
                 else pendingTurn = 0;
             }
@@ -201,7 +204,15 @@ public class PlayerController : MonoBehaviour
         }
         if (grounded)
         {
-            if (!wasGrounded && airTime > 0.25f) OnEvent?.Invoke("land");   // pluhuri vjen nga ngjarja "Ulja" e animacionit
+            if (!wasGrounded) AnimUlja(-vy);   // e butë / e fortë / rrokullisje sipas goditjes
+            if (ngaLitari)
+            {
+                // ulja pas litarit: animacioni i uljes dhe ngjarja "land" (kamera: Land), gjithmonë
+                ngaLitari = false;
+                if (animator && !vagon) animator.CrossFadeInFixedTime("Ulja", 0.08f);
+                OnEvent?.Invoke("land");
+            }
+            else if (!wasGrounded && airTime > 0.25f) OnEvent?.Invoke("land");   // pluhuri vjen nga ngjarja "Ulja" e animacionit
             lastGroundedTime = Time.time;
             GroundY = transform.position.y;
             airTime = 0f;
@@ -301,7 +312,8 @@ public class PlayerController : MonoBehaviour
         {
             float s01 = Mathf.Clamp01((Speed - startSpeed) / Mathf.Max(0.01f, maxSpeed - startSpeed));
             animator.SetFloat(A_Speed, Speed);
-            animator.SetFloat(A_RunSpeed, Mathf.Lerp(1f, 1.15f, s01));
+            animator.SetFloat(A_RunSpeed, RunSpeedPerHapin(speedHere));   // këmba që shkel nuk rrëshqet
+            AnimPerditeso(dt);
             animator.SetFloat(A_VelY, grounded && vy < 0f ? 0f : vy);
             animator.SetBool(A_Grounded, grounded);
             animator.SetBool(A_Sliding, slideTimer > 0);
@@ -337,8 +349,18 @@ public class PlayerController : MonoBehaviour
         if (!animator) return;
         float target = (IsDead || zip != null) ? 0f : Mathf.Clamp(-lateralVel / laneChangeSpeed, -1f, 1f) * leanAngle;
         if (vagon && !IsDead) target = -prirja * (kaVagon ? 8f : 24f);   // vagoni: Arta anohet fort jashtë vagonit
+        if (zip != null)
+        {
+            // litari: trupi anohet si lavjerrës (koka drejt litarit) dhe lëkundet lehtë para-pas
+            float x = zipLat + Mathf.Sin(zipKoha * 2.3f) * 0.12f;
+            float roll = Mathf.Asin(Mathf.Clamp(x / hangOffset, -0.9f, 0.9f)) * Mathf.Rad2Deg;
+            leanNow = Mathf.Lerp(leanNow, roll, 1f - Mathf.Exp(-14f * Time.deltaTime));
+            animator.transform.localRotation = Quaternion.Euler(Mathf.Sin(zipKoha * 1.7f) * 3f, 0f, leanNow) * modelBase;
+            return;
+        }
         leanNow = Mathf.Lerp(leanNow, target, 1f - Mathf.Exp(-10f * Time.deltaTime));
         animator.transform.localRotation = Quaternion.Euler(0, vagon ? 0f : -leanNow * 0.6f, leanNow) * modelBase;
+        AnimRrokullisja();   // rrokullisja pas rënies së gjatë (vetëm pamja)
     }
 
     // ---------------- vagoni ----------------
@@ -440,9 +462,21 @@ public class PlayerController : MonoBehaviour
         slideTimer = 0; SetHeight(baseHeight);
         cc.enabled = false;
         lateralTarget = 0; lateralVel = 0;
+        // animi fillon nga vendi ku ishte Arta (pa kërcim anash), brenda kufirit të litarit
+        Vector3 anash = Vector3.Cross(Vector3.up, lineDir);
+        zipLat = zipCak = Mathf.Clamp(Vector3.Dot(transform.position - z.a, anash), -TrackSpawner.AnimiLitarit, TrackSpawner.AnimiLitarit);
+        zipLatVel = 0f; zipKoha = 0f;
         OnEvent?.Invoke("jump");
+        OnEvent?.Invoke("litari");   // SoundFX: "zzzz" në lak; LitariEfektet: grimcat
+        if (animator && kaAnimTeRe) animator.SetTrigger(A_ZipKap);   // kapja me kërcim, pastaj varja
         if (animator) { animator.SetBool(A_Sliding, false); animator.SetBool(A_Hanging, true); }
     }
+
+    // ---- litari: anim majtas/djathtas (lavjerrës), lëkundje, monedhat, autopiloti ----
+    float zipLat, zipCak, zipLatVel, zipKoha;
+    bool ngaLitari;                          // Arta ra nga litari dhe ende s'ka prekur platformën
+    public float ZipAnim => zip != null ? zipLat / TrackSpawner.AnimiLitarit : 0f;   // -1..1 (kamera, efektet)
+    static readonly Collider[] zipBuf = new Collider[32];
 
     void ZipUpdate(float dt)
     {
@@ -452,9 +486,30 @@ public class PlayerController : MonoBehaviour
         float prevT = zipT;
         zipT = Mathf.Min(1f, zipT + v * dt / ab.magnitude);
         Distance += (zipT - prevT) * horiz;
+        zipKoha += dt;
+
+        // anim: të njëjtat taste / swipe si për lëvizjen anash (shtypje = një "korsi", mbajtje = lëvizje e vazhdueshme)
+        ReadInput(out bool left, out bool right, out float axis, out _, out _);
+        float A = TrackSpawner.AnimiLitarit;
+        if (Autopilot || Fuqite.Vrapon) zipCak = AutoLitari();
+        else
+        {
+            if (left) zipCak -= A;
+            if (right) zipCak += A;
+            zipCak += axis * tiltSpeed * dt;
+        }
+        zipCak = Mathf.Clamp(zipCak, -A, A);
+        zipLat = Mathf.SmoothDamp(zipLat, zipCak, ref zipLatVel, 0.16f, 9f, dt);
+
+        // lavjerrës: duart mbi litar, këmbët √(L² − x²) poshtë tij; lëkundje e lehtë (anash dhe para-pas)
+        float x = zipLat + Mathf.Sin(zipKoha * 2.3f) * 0.12f;
+        Vector3 side = Vector3.Cross(Vector3.up, lineDir);
         Vector3 rope = Vector3.Lerp(zip.a, zip.b, zipT) - Vector3.up * (Mathf.Sin(zipT * Mathf.PI) * zip.sag);
-        transform.position = Vector3.Lerp(transform.position, rope - Vector3.up * hangOffset, 1f - Mathf.Exp(-18f * dt));
+        Vector3 cak = rope + side * x - Vector3.up * Mathf.Sqrt(Mathf.Max(0.01f, hangOffset * hangOffset - x * x));
+        Vector3 para = transform.position;
+        transform.position = Vector3.Lerp(transform.position, cak, 1f - Mathf.Exp(-18f * dt));
         transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(lineDir), 1f - Mathf.Exp(-10f * dt));
+        MerrMonedhatNeLitar(para, transform.position);
         SetSplash(false);
         if (animator) { animator.SetBool(A_Hanging, true); animator.SetBool(A_Grounded, false); animator.SetFloat(A_Speed, Speed); }
         if (zipT >= 1f)
@@ -463,9 +518,50 @@ public class PlayerController : MonoBehaviour
             cc.enabled = true;
             vy = 0f; airTime = 0.5f; wasGrounded = false;
             GroundY = transform.position.y - 3f;
-            if (animator) { animator.SetBool(A_Hanging, false); animator.SetFloat(A_VelY, -6f); }
-            OnEvent?.Invoke("turn");
+            // mbetet aty ku ishte anash (vija e shtegut), pa kërcim
+            lateralTarget = Mathf.Clamp(Vector3.Dot(transform.position - lineOrigin, side), -maxLateral, maxLateral); lateralVel = 0f;
+            ngaLitari = true;
+            if (animator) { animator.SetBool(A_Hanging, false); animator.SetFloat(A_VelY, -6f); animator.CrossFadeInFixedTime("Kercimi_Renie", 0.15f); }
+            OnEvent?.Invoke("litari_fund");
         }
+    }
+
+    // CharacterController është i fikur në litar (OnTriggerEnter nuk thirret): monedhat kërkohen me kapsulë
+    // rreth trupit, nga pozicioni i kaluar te i riu (pa kapërcim në shpejtësi të lartë), pa alokime
+    void MerrMonedhatNeLitar(Vector3 nga, Vector3 te)
+    {
+        float gjat = Vector3.Distance(nga, te);
+        int hapa = Mathf.Clamp(Mathf.CeilToInt(gjat / 0.5f), 1, 8);
+        for (int h = 1; h <= hapa; h++)
+        {
+            Vector3 p = Vector3.Lerp(nga, te, h / (float)hapa);
+            int n = Physics.OverlapCapsuleNonAlloc(p + Vector3.up * 0.4f, p + Vector3.up * 1.9f, 0.55f, zipBuf, ~0, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < n; i++)
+            {
+                var c = zipBuf[i].GetComponent<Coin>();
+                if (c != null) CollectCoin(c);
+            }
+        }
+    }
+
+    // autopiloti në litar: anohet drejt monedhës më të afërt përpara (në këtë litar)
+    float AutoLitari()
+    {
+        Vector3 o = transform.position + Vector3.up * 1f;
+        Vector3 side = Vector3.Cross(Vector3.up, lineDir);
+        float shikon = Mathf.Max(Speed * 1.3f, 14f) * 0.45f + 2f;
+        int n = Physics.OverlapBoxNonAlloc(o + lineDir * (shikon * 0.5f), new Vector3(2.2f, 2f, shikon * 0.5f), zipBuf,
+                                           Quaternion.LookRotation(lineDir), ~0, QueryTriggerInteraction.Collide);
+        float best = float.MaxValue, cak = zipCak;
+        for (int i = 0; i < n; i++)
+        {
+            if (zipBuf[i].GetComponent<Coin>() == null) continue;
+            Vector3 d = zipBuf[i].transform.position - zip.a;
+            float para = Vector3.Dot(zipBuf[i].transform.position - transform.position, lineDir);
+            if (para < 0.3f || para >= best) continue;
+            best = para; cak = Vector3.Dot(d, side);
+        }
+        return cak;
     }
 
     // ---------------- ngjarjet e animacionit (ArtaAnimEvents) ----------------
@@ -476,6 +572,7 @@ public class PlayerController : MonoBehaviour
         {
             case "step":
                 if (!cc.isGrounded || slideTimer > 0) return;
+                if (!HapiLejohet()) return;
                 if (InWater) { if (splash) splash.Emit(6); }
                 else if (dust) dust.Emit(1);
                 OnEvent?.Invoke("step");
@@ -741,7 +838,7 @@ public class PlayerController : MonoBehaviour
     public void CollectCoin(Coin coin)
     {
         if (coin == null || IsDead || !coin.Collect(transform)) return;
-        Coins++;
+        Coins += Rruget.ShumezuesiMonedhave;   // rruga e rrezikshme: monedha ×2 (përndryshe 1)
         OnEvent?.Invoke("coin");
         if (sparkle) { sparkle.transform.position = coin.transform.position; sparkle.Emit(8); }
     }
@@ -755,12 +852,14 @@ public class PlayerController : MonoBehaviour
     {
         if (IsDead) return;
         IsDead = true;
-        if (zip != null) { zip = null; cc.enabled = true; }
+        if (zip != null) { zip = null; cc.enabled = true; OnEvent?.Invoke("litari_fund"); }
         SetSplash(false);
         if (animator)
         {
             animator.SetFloat(A_Speed, 0); animator.SetBool(A_Hanging, false); animator.SetBool(A_Sliding, false);
-            animator.ResetTrigger(A_Jump); animator.SetTrigger(A_Die);
+            animator.ResetTrigger(A_Jump);
+            if (kaAnimTeRe) animator.SetInteger(A_VdekjaLloji, VdekjaLloji());   // vdekja sipas shkakut
+            animator.SetTrigger(A_Die);
         }
         OnEvent?.Invoke("die");
         if (GameManager.Instance != null) GameManager.Instance.GameOver();

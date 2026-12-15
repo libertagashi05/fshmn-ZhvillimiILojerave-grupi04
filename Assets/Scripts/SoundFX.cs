@@ -7,6 +7,8 @@ public class SoundFX : MonoBehaviour
     const int SR = 44100;
     AudioSource sfx, music, introSrc;
     float introFade;
+    AudioSource litariSrc;                // "zzzz" i litarit, në lak (hyn dhe del butë)
+    float litariVol;
     AudioClip coin, jump, slide, turn, step, die, lane, rumble, whoosh, boom, fuqi, tik;
     public static bool Muted;
 
@@ -40,6 +42,9 @@ public class SoundFX : MonoBehaviour
         introSrc = gameObject.AddComponent<AudioSource>();
         introSrc.playOnAwake = false;
         introSrc.clip = MakeIntroMusic();
+        litariSrc = gameObject.AddComponent<AudioSource>();
+        litariSrc.playOnAwake = false; litariSrc.loop = true; litariSrc.volume = 0f;
+        litariSrc.clip = MakeZipLoop();
     }
 
     // muzika e hyrjes (IntroCinematic): ndalet butë kur kapërcehet
@@ -55,6 +60,13 @@ public class SoundFX : MonoBehaviour
 
     void Update()
     {
+        // litari: volumi ndjek gjendjen (hyrje 0.15 s, dalje 0.35 s)
+        if (litariSrc != null && (litariSrc.isPlaying || litariVol > 0f))
+        {
+            float cak = Muted ? 0f : litariVol;
+            litariSrc.volume = Mathf.MoveTowards(litariSrc.volume, cak, Time.unscaledDeltaTime * (cak > litariSrc.volume ? 4f : 1.6f));
+            if (cak <= 0f && litariSrc.volume <= 0f) litariSrc.Stop();
+        }
         if (introFade <= 0f) return;
         introSrc.volume = Mathf.MoveTowards(introSrc.volume, 0f, Time.unscaledDeltaTime * 0.85f / introFade);
         if (introSrc.volume <= 0f) { introSrc.Stop(); introFade = 0f; }
@@ -111,6 +123,8 @@ public class SoundFX : MonoBehaviour
 
     public void Play(string what)
     {
+        if (what == "litari") { litariVol = 0.55f; if (!Muted && !litariSrc.isPlaying) litariSrc.Play(); return; }
+        if (what == "litari_fund") { litariVol = 0f; return; }
         if (Muted) return;
         AudioClip c = what switch
         {
@@ -125,6 +139,33 @@ public class SoundFX : MonoBehaviour
     {
         if (on && !Muted) { if (!music.isPlaying) music.Play(); }
         else music.Stop();
+    }
+
+    // "zzzz" i litarit: fërshëllimë ere + gumëzhimë e rrotës mbi kabllo (2 s, skajet bashkohen butë për lakun)
+    static AudioClip MakeZipLoop()
+    {
+        const float dur = 2f, kalim = 0.15f;
+        int n = Mathf.CeilToInt(dur * SR), m = Mathf.CeilToInt(kalim * SR);
+        var raw = new float[n + m];
+        float lp1 = 0f, lp2 = 0f;
+        for (int i = 0; i < raw.Length; i++)
+        {
+            float t = i / (float)SR;
+            lp1 += (Noise() - lp1) * 0.08f;              // era (zhurmë e ulët)
+            lp2 += (Noise() - lp2) * 0.6f;               // fërkimi (zhurmë e lartë)
+            float zz = Sin(95f, t) * 0.5f + Sin(190f, t) * 0.3f + Sin(285f, t) * 0.15f;   // gumëzhima (dhëmbët e rrotës)
+            float mod = 0.75f + 0.25f * Mathf.Sin(2f * Mathf.PI * 3f * t);
+            raw[i] = lp1 * 1.6f + lp2 * 0.08f * mod + zz * 0.22f * mod;
+        }
+        var data = new float[n];
+        for (int i = 0; i < n; i++) data[i] = raw[i];
+        for (int i = 0; i < m; i++) { float w = i / (float)m; data[i] = raw[n + i] * (1f - w) + raw[i] * w; }   // fundi kalon butë te fillimi
+        float peak = 0.0001f;
+        for (int i = 0; i < n; i++) peak = Mathf.Max(peak, Mathf.Abs(data[i]));
+        for (int i = 0; i < n; i++) data[i] = data[i] / peak * 0.5f;
+        var c = AudioClip.Create("litari", n, 1, SR, false);
+        c.SetData(data, 0);
+        return c;
     }
 
     // ---------- sinteza ----------

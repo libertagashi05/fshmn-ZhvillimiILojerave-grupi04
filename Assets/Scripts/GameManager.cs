@@ -58,6 +58,26 @@ public class GameManager : MonoBehaviour
             PlayerController.Demo = true; PlayerController.Autopilot = false;   // autopiloti ndizet pas hyrjes kinematike
             PlayerController.StressTest = false; PlayerController.TestSpeed = 0f;
         }
+        // PBT 10 (Tempulli > PBT10): prova automatike e modelit të vështirësisë – modi i distancave, autopilot me
+        // shpejtësi konstante, paneli i modelit i dukshëm dhe loja nis menjëherë (pa menu dhe pa hyrje)
+        // testi i animacioneve me matje dhe pamje (Tempulli > Animacionet > Testi): si "Testo animacionet", pa menu
+        string animTesti = PlayerPrefs.GetString("TempulliAnimTesti", "");
+        if (animTesti != "" && Application.isEditor)
+        {
+            PlayerController.StressTest = true; PlayerController.Autopilot = true; PlayerController.Demo = false;
+            autoStart = true;
+            ArtaAnimMatesi.Sigurohu(animTesti);
+        }
+        string pbt = PlayerPrefs.GetString("PBT10_Prova", "");
+        if (pbt != "")
+        {
+            PlayerPrefs.DeleteKey("PBT10_Prova"); PlayerPrefs.Save();
+            TrackSpawner.ModiDistances = pbt == "Dinamike" ? Tempulli.Veshtiresia.Modi.Dinamike : Tempulli.Veshtiresia.Modi.Fikse;
+            TrackSpawner.ShfaqModelin = true;
+            PlayerController.Autopilot = true; PlayerController.Demo = false; PlayerController.StressTest = false;
+            PlayerController.TestSpeed = PlayerPrefs.GetFloat("PBT10_V", 18f);
+            autoStart = true;
+        }
     }
 
     void Start()

@@ -47,6 +47,7 @@ public class ArtaRig : MonoBehaviour
 
         bool alive = !player.IsDead;
         float lw = alive && !player.OnZipline && !player.NeSalto ? (player.IsSliding ? lookWeight * 0.4f : lookWeight) : 0f;
+        lw *= 1f - player.ShikimPrapa;   // kur shikon pas shpine (shtresa "Shikimi"), koka s'tërhiqet përpara
         if (LookOverride && alive) lw = 0.95f;
         float hw = alive && player.OnZipline ? 1f : 0f;
         wLook = Mathf.MoveTowards(wLook, lw, dt * (player.NeSalto ? 12f : 3f));   // gjatë saltos koka s'kthehet
