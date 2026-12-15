@@ -5,7 +5,7 @@ using UnityEngine;
 // Çelësat e asset-it janë parazgjedhja; menuja "Cilësimet (test)" i ndryshon gjatë lojës dhe i ruan në PlayerPrefs
 // ("Zgjimi_<çelësi>"), që zgjedhja të mbetet edhe në WebGL. Me të gjithë çelësat FIKUR loja sillet si para zgjimit.
 [CreateAssetMenu(menuName = "Tempulli/Zgjimi Cilësimet", fileName = "ZgjimiCilesimet")]
-public class ZgjimiCilesimet : ScriptableObject
+public partial class ZgjimiCilesimet : ScriptableObject   // partial: vlerat e çdo faze janë në skedarin e saj (ZgjimiCilesimet.<Faza>.cs)
 {
     public enum Celesi { KontrolletEReja, Kombo, TempulliZgjohet, Kulshedra, Degezimet, Boss, Tutoriali, AudioIRi }
     public const int NrCelesave = 8;

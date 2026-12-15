@@ -115,6 +115,7 @@ public partial class PlayerController : MonoBehaviour
         gameObject.AddComponent<MatesiFuqise>().player = this;   // matësi i fuqisë: monedhat e mbushin, dy prekje e ndezin
         gameObject.AddComponent<Detyrat>().player = this;        // detyrat sipër ekranit
         gameObject.AddComponent<LitariEfektet>().player = this;  // grimcat e shpejtësisë në litar
+        ZgjimiSistemet.Shto(this);   // ZGJIMI: sistemet e zgjimit (secili kontrollon çelësin e vet)
         GroundY = transform.position.y;
         if (animator) modelBase = animator.transform.localRotation;
 #if ENABLE_INPUT_SYSTEM

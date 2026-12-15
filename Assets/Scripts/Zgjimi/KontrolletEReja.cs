@@ -19,6 +19,9 @@ public static class KontrolletEReja
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void Rinis() { kohaKercimit = kohaRreshqitjes = -1f; rLuaj = rMenuja = default; }
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
+    static void Regjistro() { ZgjimiPaneli.ShenoGati(ZgjimiCilesimet.Celesi.KontrolletEReja); }
+
     public static float Coyote(float vjeter) => On ? C.coyote : vjeter;
     public static float BufferKercimi(float vjeter) => On ? C.bufferKercimi : vjeter;
     // buffer-i matet në kohë reale: slow-motion-i (Time.timeScale) nuk e zgjat

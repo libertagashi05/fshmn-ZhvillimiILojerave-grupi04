@@ -9,7 +9,8 @@ public static class ZgjimiPaneli
     static GUIStyle stButoni, stTitulli, stShenim;
 
     // veçoritë që kanë kod deri tani (të tjerat shfaqen, por s'bëjnë ende asgjë)
-    static readonly bool[] gati = { true, false, false, false, false, false, false, false };
+    static readonly bool[] gati = new bool[ZgjimiCilesimet.NrCelesave];
+    public static void ShenoGati(ZgjimiCilesimet.Celesi c) => gati[(int)c] = true;   // e thërret çdo sistem kur regjistrohet
 
     // butoni i vogël mbi cepin e djathtë të panelit të menusë
     public static void Butoni(Rect panel, float s, GUIStyle button)
