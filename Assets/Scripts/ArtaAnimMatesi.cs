@@ -239,6 +239,7 @@ public class ArtaAnimMatesi : MonoBehaviour
                 + (rrN[i] > 0 ? ", këmba mbrapa " + (mbrapa[i] / rrN[i]).ToString("0.00") + " m/s me RunSpeed " + (rsSh[i] / rrN[i]).ToString("0.00")
                    + " → RunSpeed pa rrëshqitje ≈ " + (rsSh[i] / rrN[i] * float.Parse(v[i]) / Mathf.Max(0.1f, mbrapa[i] / rrN[i])).ToString("0.00") : ""));
         sb.AppendLine("T-poza: " + tPoza + " frame" + (tPoza > 0 ? " te " + tPozaKu : ""));
+        sb.AppendLine("kombo: AFËR " + Kombo.NrAfer + ", shumëzuesi max x" + Kombo.MaxShumezuesi + ", bonusi i fundit " + Kombo.PiketBonus);   // ZGJIMI
         foreach (var kv in theksetSipasSkenes) sb.AppendLine("theksi i pengesave (" + kv.Key + "): " + kv.Value);   // ZGJIMI
         sb.Append("koha në gjendje:");
         foreach (var kv in kohaGjendje) sb.Append(" " + kv.Key + " " + kv.Value.ToString("0.0") + "s");
