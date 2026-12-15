@@ -1,0 +1,14 @@
+{
+    "name": "Tempulli.Veshtiresia",
+    "rootNamespace": "Tempulli.Veshtiresia",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

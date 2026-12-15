@@ -1,0 +1,24 @@
+{
+    "name": "Tempulli.Veshtiresia.Tests",
+    "rootNamespace": "Tempulli.Veshtiresia.Tests",
+    "references": [
+        "Tempulli.Veshtiresia",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
