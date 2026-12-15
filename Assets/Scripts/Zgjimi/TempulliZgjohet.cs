@@ -17,8 +17,8 @@ public class TempulliZgjohet : MonoBehaviour
 
     public PlayerController player;
 
-    static readonly string[] Titujt = { "", "TEMPULLI ZGJOHET…", "KULSHEDRA ZGJOHET…", "ZEMËRIMI I TEMPULLIT!" };
-    static readonly string[] Nentitujt = { "", "Urat shemben, statujat shohin", "Mos u pengo: ajo të ndjek", "Kulshedra del përpara" };
+    static readonly string[] Titujt = { "", "TEMPULLI ZGJOHET…", "DRAGOI ZGJOHET…", "ZEMËRIMI I TEMPULLIT!" };
+    static readonly string[] Nentitujt = { "", "Urat shemben, statujat shohin", "Mos u pengo: ai të ndjek", "Dragoi del përpara" };
 
     float tekstKoha = -100f; int tekstShkalla;
     GUIStyle stTitulli, stNentitulli;

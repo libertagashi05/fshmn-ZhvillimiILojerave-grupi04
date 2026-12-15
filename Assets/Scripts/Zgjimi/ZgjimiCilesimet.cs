@@ -11,7 +11,7 @@ public partial class ZgjimiCilesimet : ScriptableObject   // partial: vlerat e �
     public const int NrCelesave = 9;
     public static readonly string[] Emrat =
     {
-        "Kontrolle të drejta", "AFËR! dhe kombo", "Tempulli zgjohet", "Kulshedra",
+        "Kontrolle të drejta", "AFËR! dhe kombo", "Tempulli zgjohet", "Dragoi",
         "Degëzimet", "Boss-i", "Tutoriali", "Audio e re", "Identiteti i ri"
     };
 

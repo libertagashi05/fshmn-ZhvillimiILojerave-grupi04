@@ -18,7 +18,7 @@ public class Kulshedra : MonoBehaviour
     // a është Kulshedra në ndjekje (PlayerController e pyet për pengimin e dytë)
     public static bool Aktive => I != null && I.ndjek && !I.largohet && !I.NeBoss;
     public static float DritarjaKapjes(float pa) => Aktive ? C.kulshedraKohaKapjes : pa;
-    public static string Arsyeja(string pa) => Aktive ? "u pengua dy herë – të kapi Kulshedra" : pa;
+    public static string Arsyeja(string pa) => Aktive ? "u pengua dy herë – të kapi Dragoi"   /* emri në lojë: Dragoi */ : pa;
     // Faza 6: gjatë boss-it Kulshedra fluturon përpara (s'ndjek nga pas)
     [System.NonSerialized] public bool NeBoss;
     // sa afër është (0 = larg, 1 = gati të kap); për HUD-in, zërin dhe testet
@@ -79,7 +79,7 @@ public class Kulshedra : MonoBehaviour
         float afrimi = 1f - Mathf.Clamp01(pas / Mathf.Max(0.5f, C.kulshedraKohaKapjes));
         if (pas > 1f) perm = Mathf.MoveTowards(perm, 0f, C.kulshedraLargimi * dt);
         float synimi = Mathf.Lerp(C.kulshedraLarg - perm, C.kulshedraAfer, afrimi);
-        bool kapi = player.IsDead && player.DeathReason.Contains("Kulshedra");
+        bool kapi = player.IsDead && player.DeathReason.Contains("Dragoi");
         if (kapi) synimi = 0.6f;
         else if (player.IsDead) synimi = Mathf.Min(gap, 5f);
         if (largohet) synimi = 60f;

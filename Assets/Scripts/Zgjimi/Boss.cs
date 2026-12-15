@@ -410,7 +410,7 @@ public class Boss : MonoBehaviour
             var r = new Rect(W * 0.5f - 170 * s, 74 * s, 340 * s, 54 * s);
             HudStili.Panel(r);
             stT.fontSize = Mathf.RoundToInt(19 * s); stT.normal.textColor = new Color(1f, 0.45f, 0.3f);
-            HudStili.Tekst(new Rect(r.x, r.y + 2 * s, r.width, 24 * s), "KULSHEDRA · " + Mathf.CeilToInt(mbetur) + " s", stT, s);
+            HudStili.Tekst(new Rect(r.x, r.y + 2 * s, r.width, 24 * s), "DRAGOI · " + Mathf.CeilToInt(mbetur) + " s", stT, s);
             // statujat: rrathë të mbushur për çdo statujë të rrëzuar
             int n = C.bossStatujat;
             for (int i = 0; i < n; i++)
@@ -436,7 +436,7 @@ public class Boss : MonoBehaviour
         {
             float a = Mathf.Clamp01(k / 0.08f) * (1f - Mathf.Clamp01((k - 0.75f) / 0.25f));
             stT.fontSize = Mathf.RoundToInt(44 * s); stT.normal.textColor = fitoi ? HudStili.Ari : new Color(1f, 0.6f, 0.45f);
-            HudStili.Tekst(new Rect(0, H * 0.34f, W, 60 * s), fitoi ? "TEMPULLI QETËSOHET… PËR PAK" : "KULSHEDRA IKU…", stT, s, a);
+            HudStili.Tekst(new Rect(0, H * 0.34f, W, 60 * s), fitoi ? "TEMPULLI QETËSOHET… PËR PAK" : "DRAGOI IKU…", stT, s, a);
             stV.fontSize = Mathf.RoundToInt(22 * s); stV.normal.textColor = Color.white;
             HudStili.Tekst(new Rect(0, H * 0.34f + 52 * s, W, 32 * s), fitoi ? "+" + shperblimi + " pikë · fuqia plot" : "do të kthehet më e fortë", stV, s, a);
         }
