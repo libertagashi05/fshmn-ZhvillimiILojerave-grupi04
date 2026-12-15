@@ -15,7 +15,7 @@ namespace Tempulli.Veshtiresia
             switch (p)
             {
                 case Profili.ESigurt: return 3f;       // shumë hapësirë mes pengesave
-                case Profili.ERrezikshme: return 0.1f; // afër pragut, por gjithmonë D ≥ d_min
+                case Profili.ERrezikshme: return 0.35f; // ishte 0.1: lojtari s'kishte kohë të shihte; më e ngushtë se normalja, jo në prag
                 case Profili.Sekrete: return 3f;       // zona e thesarit: pak pengesa, të largëta
                 default: return rezervaNormale;
             }
@@ -35,7 +35,7 @@ namespace Tempulli.Veshtiresia
             switch (p)
             {
                 case Profili.ESigurt: return 1f - (1f - baza) * 0.55f;   // ~45% më pak rreshta
-                case Profili.ERrezikshme: return baza * 0.35f;           // pothuajse çdo segment ka pengesë
+                case Profili.ERrezikshme: return baza * 0.6f;            // më shumë pengesa se normalja (ishte 0.35: pothuajse çdo segment)
                 case Profili.Sekrete: return baza > 0.8f ? baza : 0.8f;  // zona e thesarit: rrallë pengesa
                 default: return baza;
             }
@@ -47,7 +47,7 @@ namespace Tempulli.Veshtiresia
             switch (p)
             {
                 case Profili.ESigurt: return 0f;
-                case Profili.ERrezikshme: return 0.5f;
+                case Profili.ERrezikshme: return 0.3f;   // ishte 0.5
                 case Profili.Sekrete: return 0f;
                 default: return prog > 700f ? 0.3f : 0f;
             }

@@ -190,13 +190,14 @@ public class Portali : MonoBehaviour
 // Mbijeton ndërrimin e skenës (DontDestroyOnLoad) dhe fshihet vetë në fund.
 public class KalimiPortalit : MonoBehaviour
 {
-    const float Erresimi = 0.4f, Mbajtja = 0.25f, Ndricimi = 0.6f;
+    const float Erresimi = 0.4f, Mbajtja = 1.1f, Ndricimi = 0.8f;   // mbajtja ishte 0.25 s: bota e re nisi para se lojtari ta shihte
+    bool ngrire;   // loja ndalet (timeScale 0) derisa ekrani të jetë ndriçuar mjaftueshëm
     static KalimiPortalit aktiv;
     PlayerController player;
     int bota, faza;      // 0 errësim, 1 pritje pas ngarkimit, 2 ndriçim
     float a, koha;
     Texture2D tex;
-    GUIStyle stili;
+    GUIStyle stili, stiliV;
 
     public static bool NeKalim => aktiv != null && aktiv.faza == 0;
 
@@ -253,12 +254,19 @@ public class KalimiPortalit : MonoBehaviour
                           ((Time.realtimeSinceStartup - nisjaAktivizimit) * 1000f).ToString("0") + " ms");
                 nisjaAktivizimit = 0f;
             }
+            if (!ngrire) ngrire = true;
+            Time.timeScale = 0f;   // Arta pret: emri i botës shfaqet dhe lojtari përgatitet
             koha += dt;
             if (koha >= Mbajtja) faza = 2;
         }
         else
         {
             a = Mathf.Max(0f, a - dt / Ndricimi);
+            if (ngrire)
+            {
+                if (a > 0.3f) Time.timeScale = 0f;
+                else { Time.timeScale = 1f; ngrire = false; }   // vrapi vazhdon kur bota shihet
+            }
             if (a <= 0f) Destroy(gameObject);
         }
     }
@@ -282,6 +290,13 @@ public class KalimiPortalit : MonoBehaviour
             stili.normal.textColor = Color.white;
             GUI.color = new Color(Mathf.Lerp(c.r, 1f, 0.4f), Mathf.Lerp(c.g, 1f, 0.4f), Mathf.Lerp(c.b, 1f, 0.4f), a);
             GUI.Label(new Rect(0, Screen.height * 0.4f, Screen.width, 90 * s), Udhetimi.Emri(bota).ToUpper(), stili);   // IDENTITETI
+            if (faza == 1)
+            {
+                if (stiliV == null) stiliV = new GUIStyle(stili) { fontStyle = FontStyle.Normal };   // stil më vete: pa rindërtim fonti
+                stiliV.fontSize = Mathf.RoundToInt(26 * s);
+                stiliV.normal.textColor = Color.white;
+                GUI.Label(new Rect(0, Screen.height * 0.4f + 80 * s, Screen.width, 40 * s), "Bëhu gati…", stiliV);
+            }
         }
         GUI.color = old;
     }
@@ -289,6 +304,7 @@ public class KalimiPortalit : MonoBehaviour
     void OnDestroy()
     {
         if (aktiv == this) aktiv = null;
+        if (ngrire) Time.timeScale = 1f;
         if (tex != null) Destroy(tex);
     }
 }

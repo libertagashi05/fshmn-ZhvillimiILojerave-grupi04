@@ -6,7 +6,7 @@ using V = Tempulli.Veshtiresia;
 // Rreth 1 në 3 kthesa bëhet pirun: sheshi ka të dyja anët të hapura dhe secila anë ka 2 segmente pa pengesa.
 // Anët kanë profil të ndryshëm për 150-250 m pas zgjedhjes (V.Profilet):
 //   E SIGURT     rezerva 3 m, më pak rreshta, monedha normale        (flamuj të gjelbër)
-//   E RREZIKSHME rezerva 0,1 m, më shumë rreshta, monedha ×2         (pishtarë të kuq + kafka)
+//   E RREZIKSHME rezerva 0,35 m, më shumë rreshta, monedha ×2        (pishtarë të kuq + kafka)
 //   SEKRETE      ~15%: muri me të çarë poshtë (rrëshqit), thesar me shumë monedha dhe pak pengesa
 // Profili ndryshon vetëm Parametrat.rezerva dhe dendësinë; modeli d_min(v) mbetet i njëjtë (PBT 10).
 // Kur lojtari kthehet (Passed), dega tjetër bie në re dhe gjenerimi vazhdon vetëm te e zgjedhura.

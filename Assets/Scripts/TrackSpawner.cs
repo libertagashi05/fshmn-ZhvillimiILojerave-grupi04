@@ -50,6 +50,8 @@ public partial class TrackSpawner : MonoBehaviour
     [Header("Botët dhe fuqitë")]
     [Tooltip("Pas sa metrash (në këtë botë) del portali për në botën tjetër.")]
     public float portalCdo = 500f;
+    // portalet ishin shumë të shpeshta (çdo 500 m): tani të paktën çdo 900 m (skenat kanë ende 500 të ruajtur)
+    float PortalCdo => Mathf.Max(portalCdo, 900f);
     [Tooltip("Pishtar në çdo shtyllë të N-të të bordurës (BotaAplikuesi e ndryshon sipas temës).")]
     public int pishtarCdo = 3;
     public float pishtarDrita = 1f;
@@ -396,7 +398,7 @@ public partial class TrackSpawner : MonoBehaviour
                 else if (c.name == "Fieri") fern = c;
             }
         nextTurn = Random.value < 0.5f ? -1 : 1;
-        nextPortal = portalCdo;
+        nextPortal = PortalCdo;
         if (!brenda) BuildMountains();
         // në nisje vetëm ~70 m menjëherë (pa ngrirje te hyrja/portali); pjesa tjetër shtohet nga Update, një copë për frame
         var oraNisja = System.Diagnostics.Stopwatch.StartNew();
@@ -506,7 +508,7 @@ public partial class TrackSpawner : MonoBehaviour
         else if (!PamjaKontrolli.TestAktiv && trackDist >= nextPortal && count > 5 && !afterTurn && untilTurn > 2 && sinceSpecial > 1)
         {
             int bota = Udhetimi.ZgjidhTjetren();
-            nextPortal = trackDist + portalCdo;
+            nextPortal = trackDist + PortalCdo;
             if (bota >= 0) { SpawnPortal(bota); sinceSpecial = 0; }
             else SpawnStraight(untilTurn == 1);
         }
@@ -583,6 +585,7 @@ public partial class TrackSpawner : MonoBehaviour
         foreach (var r in rows)
         {
             float z = r.z;
+            if (profiliGjenerimit == V.Profili.ERrezikshme) ShenjaRrezikut(t, z);   // rruga e rrezikshme: çdo pengesë shihet nga larg
             switch (r.type)
             {
                 case 0: Root(t, z); Coins(t, Random.Range(-1, 2) * laneWidth, z - 4.5f, 4, 2.0f, 1.5f, false); break;
@@ -1225,12 +1228,26 @@ public partial class TrackSpawner : MonoBehaviour
         Block(t, "Blloku_Kapak", new Vector3(x, 2.47f, z), new Vector3(bw + 0.15f, 0.14f, 1.35f), deckCur, false);
     }
 
+    // rruga e rrezikshme: dy shtylla të kuqe që ndriçojnë anash pengesës dhe një vijë e kuqe në dysheme 7 m para saj,
+    // që pengesa të dallohet nga larg edhe kur ka shumë të tilla (e vështirë, por jo e padukshme)
+    void ShenjaRrezikut(Transform t, float z)
+    {
+        var m = MaterialiKuq();
+        for (int s = -1; s <= 1; s += 2)
+        {
+            Block(t, "Rreziku_Shtylla", new Vector3(s * (H + 0.25f), 2.2f, z), new Vector3(0.14f, 3.2f, 0.14f), m, false);
+            Block(t, "Rreziku_Maja", new Vector3(s * (H + 0.25f), 3.95f, z), new Vector3(0.32f, 0.32f, 0.32f), m, false);
+        }
+        if (z > 7.5f) Block(t, "Rreziku_Vija", new Vector3(0, 0.02f, z - 7f), new Vector3(Wd - 0.4f, 0.03f, 0.25f), m, false);
+    }
+
     // ---------------- pamja përreth ----------------
     void Scenery(Transform t, float L)
     {
         if (brenda) { Varr(t, L); return; }
+        bool paPorta = profiliGjenerimit == V.Profili.ERrezikshme;   // rruga e rrezikshme: pa porta dekorative që mbulojnë pengesat
         // portë e madhe tempulli me çati, çdo segment të tretë
-        if (count % 3 == 0 && archMesh != null && (count / 3) % 2 == 1)
+        if (!paPorta && count % 3 == 0 && archMesh != null && (count / 3) % 2 == 1)
         {
             // portë me hark guri (ProBuilder): dy kulla të ulëta dhe harku mbi to
             float z = L * 0.5f, th = 4.2f;
@@ -1242,7 +1259,7 @@ public partial class TrackSpawner : MonoBehaviour
             Block(g, "Harku_Guri_Kyç", new Vector3(0, top - 0.45f, z), new Vector3(0.9f, 1.1f, 2.0f), carved, false);
             if (dimer) Dimri.Porta(g, H, th, z);
         }
-        else if (count % 3 == 0)
+        else if (!paPorta && count % 3 == 0)
         {
             float z = L * 0.5f;
             var g = Group(t, "Deko_Porta");
