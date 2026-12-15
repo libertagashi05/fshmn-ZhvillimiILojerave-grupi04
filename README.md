@@ -52,8 +52,8 @@ Tempulli është i gjallë dhe zgjohet sa më larg vrapon Arta:
 |---|---|---|
 | 0 Gjumi | 0–500 m | vrap i zakonshëm |
 | 1 Tempulli lëviz | ~500 m | urat shemben pas Artës, statujat rojtare hedhin gurë në korsi |
-| 2 Kulshedra zgjohet | ~1000 m | Kulshedra fluturon pas Artës, afrohet me çdo pengim, djeg korsi |
-| 3 Zemërimi | ~2000 m | boss-i: Kulshedra del përpara për 26 s; rrëzo 3 statujat e arta |
+| 2 Dragoi zgjohet | ~1000 m | Dragoi fluturon pas Artës, afrohet me çdo pengim, djeg korsi |
+| 3 Zemërimi | ~2000 m | boss-i: Dragoi del përpara për 26 s; rrëzo 3 statujat e arta |
 
 Pas boss-it cikli rifillon nga shkalla 1, më i vështirë. Gjithashtu:
 - **Kontrolle të drejta:** buffer 0,15 s, coyote 0,1 s, hitbox-e 15% më të vogla dhe theks i dukshëm i pengesave.
@@ -74,12 +74,15 @@ Profesori vërejti që pamja i ngjante shumë Temple Run 2 për ta hostuar lojë
 
 | Para (si Temple Run 2) | Pas (identiteti ynë) |
 |---|---|
-| Panele guri me buzë ari | Panele "qilimi": e kuqe e errët dhe e zezë, me breza rombesh e trekëndëshash si te qilimat shqiptarë |
+| Panele guri me buzë ari | Panele të kuqe të errëta dhe të zeza, me breza gjeometrikë rombesh e trekëndëshash |
 | Pikët lart djathtas, matësi i fuqisë lart majtas me shirit vertikal | Pikët lart majtas, shumëzuesi pranë tyre; fuqia poshtë majtas (afër gishtit) me shirit horizontal |
 | Shirit druri i varur me litarë lart në mes, që lëkundet | Kartë detyre që hyn nga e majta, nën pikët |
 | Emblemë guri e rrumbullakët | Emblemë me "diell" të gdhendur (dhëmbë okër) |
-| Monedha ari | Monedha ilire prej argjendi, me yll me 8 rreze (në HUD dhe në shteg) |
-| "Festa e dimrit": dhurata, karamele, fjongo, girlanda me llamba | "Dimri në Bjeshkë": litarë me akullore, dru zjarri, muranë (gurë shenje në male), fenerë pa fjongo |
+| Monedha ari | Monedha argjendi, me yll me 8 rreze (në HUD dhe në shteg) |
+| "Festa e dimrit": dhurata, karamele, fjongo, girlanda me llamba | "Pylli i dimrit": litarë me akullore, dru zjarri, grumbuj gurësh shenje, fenerë pa fjongo |
+| "Varri i faraonit" | "Kripta e lashtë" |
+| Nata, Vullkani dhe Varri shumë të errëta | Ambient dhe mjegull më të çelëta, ekspozim më i lartë dhe fener para Artës: pengesat shihen edhe në telefon e projektor |
+| Kulshedra | Dragoi (vetëm emri në ekran; kodi mbetet `Kulshedra.cs`) |
 
 Kodi: `Assets/Scripts/Zgjimi/Identiteti.cs` dhe lidhjet e shënuara me `// IDENTITETI` (`grep -rn IDENTITETI Assets/Scripts`).
 
@@ -88,10 +91,10 @@ Kodi: `Assets/Scripts/Zgjimi/Identiteti.cs` dhe lidhjet e shënuara me `// IDENT
 | Marrë si ide | Çfarë ndryshuam | Krejt e jona |
 |---|---|---|
 | Vrapi pa fund me kthesa, kërcim dhe rrëshqitje | Hitbox-e 15% më të vogla, buffer dhe coyote, prekja e lehtë anash = pengim | Shkallët e zgjimit të tempullit (gjumi → zemërimi) dhe cikli që rifillon më i vështirë |
-| Përbindëshi që të ndjek nga pas | Kulshedra afrohet me çdo pengim dhe largohet pa pengime. Gërhitja, skajet e kuqe dhe hija tregojnë sa afër është | Kulshedra si qenie e mitologjisë shqiptare dhe boss-i me 3 statuja rrëzimi |
+| Përbindëshi që të ndjek nga pas | Dragoi afrohet me çdo pengim dhe largohet pa pengime. Gërhitja, skajet e kuqe dhe hija tregojnë sa afër është | Dragoi që zgjohet bashkë me tempullin dhe boss-i me 3 statuja rrëzimi |
 | Monedhat dhe matësi i fuqisë | Shumëzuesi ×1–×5 nga vargjet e monedhave dhe AFËR. Tingulli i monedhës ngjitet gjatë vargut | "AFËR!" me slow-motion dhe rruga sekrete që hapet vetëm me 3 AFËR radhazi |
 | Pirunët me dy rrugë | Shenja të qarta në ekran dhe profile rreziku/shpërblimi | Urat që shemben pas Artës dhe statujat që kthejnë kokën dhe hedhin gurë |
-| HUD-i (pikët, matësi i fuqisë, shiriti i detyrave) | Rivendosur dhe ristiluar (Identiteti i ri) | Motivet e qilimit dhe "dielli" i emblemës |
-| Bota festive e dimrit | Pa dhurata, karamele, fjongo dhe llamba | "Dimri në Bjeshkë" me muranë, dru zjarri dhe akullore |
-| Monedhat e arit | Monedha argjendi | Monedha ilire me yll |
+| HUD-i (pikët, matësi i fuqisë, shiriti i detyrave) | Rivendosur dhe ristiluar (Identiteti i ri) | Brezat gjeometrikë dhe "dielli" i emblemës |
+| Bota festive e dimrit | Pa dhurata, karamele, fjongo dhe llamba | "Pylli i dimrit" me gurë shenje, dru zjarri dhe akullore |
+| Monedhat e arit | Monedha argjendi | Monedha me yll me 8 rreze |
 | Pengesat dhe vdekja | Çdo sulm paralajmëron ≥ 1 s (dritë, rreth i kuq, tingull), që vdekja të ndihet gabim i lojtarit | Portalet në botë të ndryshme, litari, vagoni dhe akulli (para zgjimit) |

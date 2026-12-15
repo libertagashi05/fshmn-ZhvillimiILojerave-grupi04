@@ -6,14 +6,14 @@ Ka tri mënyra, nga më e lehta te më e plota.
 
 Në menunë e lojës shtyp **Cilësimet (test)** (lart djathtas, mbi panelin e menusë).
 - **Të gjitha JO**: loja sillet si para zgjimit.
-- Mund të fikësh vetëm një veçori, p.sh. **Kulshedra: JO**.
+- Mund të fikësh vetëm një veçori, p.sh. **Dragoi: JO**.
 
 Zgjedhja ruhet në PlayerPrefs (`Zgjimi_<Emri>`) dhe vlen edhe për build-in (WebGL).
 Në Editor: **Tempulli → Zgjimi → Zgjidh cilësimet** hap `Assets/Resources/ZgjimiCilesimet.asset`. Aty janë vlerat parazgjedhëse dhe të gjitha numrat (distancat, kohët, shpejtësitë, bonuset).
 
 Varësitë:
-- Kulshedra del vetëm kur **TempulliZgjohet** është PO, sepse shkalla 2 vjen prej tij.
-- Boss-i kërkon edhe **TempulliZgjohet**, edhe **Kulshedra**.
+- Dragoi (në kod: Kulshedra) del vetëm kur **TempulliZgjohet** është PO, sepse shkalla 2 vjen prej tij.
+- Boss-i kërkon edhe **TempulliZgjohet**, edhe **Dragoi**.
 - Rruga sekrete "pas 3 AFËR" kërkon **Kombo**. Pa të, del rastësisht si më parë.
 
 ## b) Hiq vetëm një veçori me `git revert`
@@ -40,7 +40,9 @@ Kur heq disa faza, nis nga më e reja, sepse fazat e mëvonshme përdorin kodin 
 | `40e2653` | F6 Boss-i: Kulshedra përpara, tri sulme, 3 statuja, shpërblimi |
 | `24c69e3` | F7 Tutoriali, zëri i ri (muzika me shpejtësinë, shtresa e tensionit, "Pa zë") dhe dokumentet |
 
-| `249f84b` | F8 Identiteti i ri: HUD me motive qilimi dhe vendosje tjetër, Dimri në Bjeshkë, monedhat ilire |
+| `249f84b` | F8 Identiteti i ri: HUD i ri dhe vendosje tjetër, Pylli i dimrit, monedhat argjendi |
+| `7a874f7` | F8b Botët e errëta më të ndritshme (Nata, Vullkani, Kripta) dhe fener para Artës; emrat Pylli i dimrit, Kripta e lashtë |
+| `ddb354c` | Emri në ekran: Kulshedra → Dragoi |
 
 Shembull: për të hequr vetëm boss-in, `git revert 40e2653`.
 Për identitetin e ri ka edhe tag-un `para-identitetit` (gjendja menjëherë para tij) dhe kopjen `Kopje_rezerve/2026-12-15_para_identitetit/`.
@@ -72,8 +74,8 @@ Rezultati del te `Logs/anim_testi_<emri>.txt`. `distanca=0.12` i sjell shkallët
 | F1 | `testi 120 f1 zgjimi=1 skena=Bota_Nata`: theksi "Tempulli/Theksi" | Shtyp kërcimin pak para uljes: kërcen. Prek cepin e një pengese: pengohesh, nuk vdes. Pas vdekjes: një prekje ose Space rifillon |
 | F2 | rreshti "kombo": AFËR > 0, shumëzuesi > ×1 | Kalo pranë një pengese: "AFËR!", slow-motion i shkurtër, ×2 pranë pikëve. Pengohu: kthehet ×1 |
 | F3 | rreshti "zgjimi": shkalla max 3, statuja > 0, shembje urash > 0 | Në 500 m: "TEMPULLI ZGJOHET…". Statuja: sytë e kuq dhe rrethi në korsi të paktën 1 s para gurit. Ura: dridhje dhe pluhur, pastaj shtegu pas bie |
-| F4 | "Kulshedra shfaqje" > 0, "zjarre" > 0 | Në 1000 m: ulërimë dhe gërhitje. Pengohu: skajet e ekranit skuqen dhe hija afrohet. Dy pengime brenda 7 s: "të kapi Kulshedra". Zjarri: shiriti pulson të paktën 1 s |
+| F4 | "Kulshedra shfaqje" > 0, "zjarre" > 0 | Në 1000 m: ulërimë dhe gërhitje. Pengohu: skajet e ekranit skuqen dhe hija afrohet. Dy pengime brenda 7 s: "të kapi Dragoi". Zjarri: shiriti pulson të paktën 1 s |
 | F5 | "sekrete", "mbushje rreziku" | Bëj 3 AFËR pa u penguar: "RRUGA SEKRETE U HAP!" dhe piruni i ardhshëm ka portën sekrete. Para çdo pirunit: "◄ E SIGURT / E RREZIKSHME ►" |
-| F6 | "boss" > 0, "sulme" > 0 | Në 2000 m: Kulshedra përpara, koha dhe 3 rrathë. Prek 3 statujat e arta: "TEMPULLI QETËSOHET… PËR PAK", pikë shpërblim dhe fuqia plot. Pastaj shkalla 1 sërish |
-| F8 | — (vetëm pamja) | Cilësimet → "Identiteti i ri: PO". HUD: pikët lart majtas me breza qilimi, fuqia poshtë majtas, detyra si kartë majtas, monedha argjendi. Kalo portalin e parë: "DIMRI NË BJESHKË", pa dhurata/karamele/fjongo/llamba. Me JO: gjithçka si më parë |
+| F6 | "boss" > 0, "sulme" > 0 | Në 2000 m: Dragoi përpara, koha dhe 3 rrathë. Prek 3 statujat e arta: "TEMPULLI QETËSOHET… PËR PAK", pikë shpërblim dhe fuqia plot. Pastaj shkalla 1 sërish |
+| F8 | — (vetëm pamja) | Cilësimet → "Identiteti i ri: PO". HUD: pikët lart majtas me breza gjeometrikë, fuqia poshtë majtas, detyra si kartë majtas, monedha argjendi. Kalo portalin e parë: "PYLLI I DIMRIT", pa dhurata/karamele/fjongo/llamba. Nata, Vullkani dhe Kripta: shtegu dhe pengesat shihen qartë, me dritë të butë para Artës. Me JO: gjithçka si më parë |
 | F7 | "tutoriali hapa" (autopiloti e kapërcen, ndaj 0) | Cilësimet → "Shfaq tutorialin sërish", nis lojën: 5 hapa, rreth 15–20 s, me tekst për prekje ose për tastierë. Butoni me altoparlant mbi pauzën: Pa zë |
