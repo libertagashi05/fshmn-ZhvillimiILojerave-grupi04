@@ -803,10 +803,10 @@ public partial class PlayerController : MonoBehaviour
         if (sideHit)
         {
             if (Time.time - LastStumbleTime < 0.6f) return;               // e njëjta përplasje
-            if (Time.time - LastStumbleTime < 6f)
+            if (Time.time - LastStumbleTime < Kulshedra.DritarjaKapjes(6f))   // ZGJIMI: me Kulshedrën pas, dritarja e saj
             {
                 if (Fuqite.PerdorMburojen(hit.collider, hit.point)) return;
-                DeathReason = "u pengua dy herë radhazi"; Die(); return;
+                DeathReason = Kulshedra.Arsyeja("u pengua dy herë radhazi"); Die(); return;   // ZGJIMI: "… – të kapi Kulshedra"
             }
             // pengim: shtyhet pak anash, ngadalësohet, rojtari afrohet
             LastStumbleTime = Time.time;

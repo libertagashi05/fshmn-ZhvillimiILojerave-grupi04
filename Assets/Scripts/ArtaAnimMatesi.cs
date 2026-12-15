@@ -241,7 +241,7 @@ public class ArtaAnimMatesi : MonoBehaviour
         sb.AppendLine("T-poza: " + tPoza + " frame" + (tPoza > 0 ? " te " + tPozaKu : ""));
         sb.AppendLine("kombo: AFËR " + Kombo.NrAfer + ", shumëzuesi max x" + Kombo.MaxShumezuesi + ", bonusi i fundit " + Kombo.PiketBonus);   // ZGJIMI
         sb.AppendLine("zgjimi: shkalla max " + TempulliZgjohet.MaxShkalla + ", statuja " + ZgjimiNgjarjet.NrStatuja + ", shembje urash " + ZgjimiNgjarjet.NrShembje
-
+            + ", Kulshedra shfaqje " + Kulshedra.NrShfaqje + " zjarre " + Kulshedra.NrZjarre
             + " | refuzime (lojtari/kthesa/litari/dyshemeja/pengesa): " + string.Join("/", ZgjimiNgjarjet.Refuzime));   // ZGJIMI
         foreach (var kv in theksetSipasSkenes) sb.AppendLine("theksi i pengesave (" + kv.Key + "): " + kv.Value);   // ZGJIMI
         sb.Append("koha në gjendje:");
