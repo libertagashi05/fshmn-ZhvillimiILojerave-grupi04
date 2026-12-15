@@ -23,6 +23,7 @@ public class ArtaAnimMatesi : MonoBehaviour
     Camera anash;
     RenderTexture rtAnash, rtLoja;
     readonly HashSet<string> pamjet = new HashSet<string>();
+    readonly SortedDictionary<string, string> theksetSipasSkenes = new SortedDictionary<string, string>();   // ZGJIMI
     bool duke;
     float nisja, shkruar;
     // modi "demo": ngjarje të rralla me orar (pengim → shikim pas, rrokullisje, tri vdekjet) dhe litarë të shpeshtë
@@ -142,6 +143,24 @@ public class ArtaAnimMatesi : MonoBehaviour
         if (player.ShikimPrapa > 0.9f) Pamja("Shikimi_Prapa", -1f);
         if (player.Rrokulliset) { rrokF++; if (rrokF >= 9) Pamja("Rrokullisja", -1f); } else rrokF = 0;
         if (anim.layerCount > 1 && anim.GetCurrentAnimatorStateInfo(1).IsName("Ulja_Fort") && anim.GetFloat("UljaForca") > 0.4f) { uljaF++; if (uljaF >= 5) Pamja("Ulja_Fort", -1f); } else uljaF = 0;
+        // ZGJIMI: shiritat e theksit të pengesave, një herë për çdo botë (sa janë, me çfarë shader-i dhe ngjyre)
+        string skena = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        if (frame % 120 == 0 && !theksetSipasSkenes.ContainsKey(skena))
+        {
+            int nTh = 0; string thInfo = "";
+            foreach (var mr in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+                if (mr.name == "Theksi" && mr.sharedMaterial != null)
+                {
+                    nTh++;
+                    if (thInfo == "") thInfo = mr.sharedMaterial.shader.name + " " + (mr.sharedMaterial.HasProperty("_EmissionColor") ? mr.sharedMaterial.GetColor("_EmissionColor").ToString() : "");
+                }
+            theksetSipasSkenes[skena] = nTh + " shirita, " + thInfo;
+        }
+        // ZGJIMI: pamje kur një pengesë është 12-25 m dhe 25-45 m përpara (theksi i pengesave në secilën botë)
+        if (frame % 10 == 0 && Physics.BoxCast(root.position + Vector3.up, new Vector3(2.5f, 0.9f, 0.1f), player.Forward, out var ph,
+                Quaternion.LookRotation(player.Forward), 45f, ~0, QueryTriggerInteraction.Ignore)
+            && ph.distance > 12f && ph.collider.GetComponentInParent<Obstacle>() != null && !ph.collider.name.StartsWith("Muri"))
+            Pamja((ph.distance > 25f ? "Pengesa_" : "Pengesa_afer_") + UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, -1f);
         if (Time.unscaledTime - shkruar > 5f) Shkruaj();
     }
 
@@ -220,6 +239,7 @@ public class ArtaAnimMatesi : MonoBehaviour
                 + (rrN[i] > 0 ? ", këmba mbrapa " + (mbrapa[i] / rrN[i]).ToString("0.00") + " m/s me RunSpeed " + (rsSh[i] / rrN[i]).ToString("0.00")
                    + " → RunSpeed pa rrëshqitje ≈ " + (rsSh[i] / rrN[i] * float.Parse(v[i]) / Mathf.Max(0.1f, mbrapa[i] / rrN[i])).ToString("0.00") : ""));
         sb.AppendLine("T-poza: " + tPoza + " frame" + (tPoza > 0 ? " te " + tPozaKu : ""));
+        foreach (var kv in theksetSipasSkenes) sb.AppendLine("theksi i pengesave (" + kv.Key + "): " + kv.Value);   // ZGJIMI
         sb.Append("koha në gjendje:");
         foreach (var kv in kohaGjendje) sb.Append(" " + kv.Key + " " + kv.Value.ToString("0.0") + "s");
         sb.AppendLine();

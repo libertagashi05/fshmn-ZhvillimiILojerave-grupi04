@@ -11,6 +11,8 @@ using UnityEngine;
 //  Testi i animacioneve       → "Testo animacionet" për N sekonda: matjet (ArtaAnimMatesi), gabimet e Console-s
 //                               dhe pamjet e gjendjeve (Logs/anim_pamje/<emri>/) → Logs/anim_testi_<emri>.txt
 // Pa menu: skedari "anim_bej.txt" në rrënjë të projektit, p.sh. "pershkruaj" ose "testi 180 pas".
+// ZGJIMI: opsione pas emrit: "demo", "skena=Bota_Akulli" (hap botën para testit, pastaj kthehet),
+//         "zgjimi=0" / "zgjimi=1" (të gjithë çelësat e ZgjimiCilesimet fikur/ndezur vetëm për këtë test)
 [InitializeOnLoad]
 public static class TempulliAnimTesti
 {
@@ -20,7 +22,7 @@ public static class TempulliAnimTesti
     // testi aktiv (mbijeton domain reload-in e Play-it nëse ka)
     static string Emri { get => SessionState.GetString("AnimTesti_Emri", ""); set => SessionState.SetString("AnimTesti_Emri", value); }
     static float Sekonda { get => SessionState.GetFloat("AnimTesti_Sek", 0f); set => SessionState.SetFloat("AnimTesti_Sek", value); }
-    static readonly List<string> gabimet = new List<string>();
+    static readonly List<string> gabimet = new List<string>(), paralajmerimet = new List<string>();
     static int paralajmerime;
     static double nisja;
 
@@ -38,7 +40,7 @@ public static class TempulliAnimTesti
         {
             if (gabimet.Count < 60) gabimet.Add(t + ": " + m.Split('\n')[0] + " | " + (stack ?? "").Split('\n').FirstOrDefault());
         }
-        else if (t == LogType.Warning) paralajmerime++;
+        else if (t == LogType.Warning) { paralajmerime++; if (paralajmerimet.Count < 10) paralajmerimet.Add(m.Split('\n')[0]); }
     }
 
     static void Tik()
@@ -58,7 +60,19 @@ public static class TempulliAnimTesti
         if (p.Length == 0) return;
         if (p[0] == "pershkruaj") Pershkruaj();
         else if (p[0] == "permireso") { TempulliAnimPermiresimi.Permireso(); Pershkruaj(); }
-        else if (p[0] == "testi") Testi(p.Length > 1 ? float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture) : 180f, p.Length > 2 ? p[2] : "testi", p.Length > 3 && p[3] == "demo");
+        else if (p[0] == "testi")
+        {
+            bool demo = false; string skena = "", zgjimi = "";
+            for (int i = 3; i < p.Length; i++)   // ZGJIMI: opsionet
+            {
+                if (p[i] == "demo") demo = true;
+                else if (p[i].StartsWith("skena=")) skena = p[i].Substring(6);
+                else if (p[i].StartsWith("zgjimi=")) zgjimi = p[i].Substring(7);
+            }
+            if (skena != "" && !HapSkenen(skena)) return;
+            if (zgjimi != "") VendosZgjimin(zgjimi == "1");
+            Testi(p.Length > 1 ? float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture) : 180f, p.Length > 2 ? p[2] : "testi", demo);
+        }
         else Debug.LogWarning("TempulliAnimTesti: komandë e panjohur " + kom);
     }
 
@@ -69,7 +83,7 @@ public static class TempulliAnimTesti
     static void Testi(float sek, string emri, bool demo = false)
     {
         Emri = emri; Sekonda = sek;
-        gabimet.Clear(); paralajmerime = 0;
+        gabimet.Clear(); paralajmerimet.Clear(); paralajmerime = 0;
         string dir = Path.Combine(Logs, "anim_pamje", emri);
         if (Directory.Exists(dir)) foreach (var f in Directory.GetFiles(dir)) File.Delete(f);
         Directory.CreateDirectory(dir);
@@ -83,8 +97,14 @@ public static class TempulliAnimTesti
 
     static void Play(PlayModeStateChange s)
     {
-        if (s == PlayModeStateChange.EnteredPlayMode && Emri != "") { nisja = EditorApplication.timeSinceStartup; gabimet.Clear(); paralajmerime = 0; }
+        if (s == PlayModeStateChange.EnteredPlayMode && Emri != "")
+        {
+            nisja = EditorApplication.timeSinceStartup; gabimet.Clear(); paralajmerimet.Clear(); paralajmerime = 0;
+            // ZGJIMI: testi vazhdon me ritëm të plotë edhe kur Unity s'ka fokus (përndryshe Editor-i e ngadalëson në ~4 FPS)
+            Application.runInBackground = true;
+        }
         if (s != PlayModeStateChange.EnteredEditMode || Emri == "") return;
+        Application.runInBackground = PlayerSettings.runInBackground;   // ZGJIMI: kthehet si në cilësimet e projektit
         string emri = Emri; Emri = "";
         PlayerPrefs.DeleteKey("TempulliAnimTesti"); PlayerPrefs.DeleteKey("TempulliAnimDemo"); PlayerPrefs.Save();
         var sb = new StringBuilder();
@@ -93,8 +113,56 @@ public static class TempulliAnimTesti
         sb.AppendLine(File.Exists(mat) ? File.ReadAllText(mat) : "(s'ka matje: ArtaAnimMatesi nuk u nis)");
         sb.AppendLine("Gabime në Console: " + gabimet.Count + ", paralajmërime: " + paralajmerime);
         foreach (var g in gabimet) sb.AppendLine("  " + g);
+        foreach (var g in paralajmerimet) sb.AppendLine("  paralajmërim: " + g);
+        string zg = SessionState.GetString("AnimTesti_Zgjimi", "");
+        if (zg != "") sb.AppendLine("Çelësat e zgjimit gjatë testit: " + zg);
+        KtheZgjimin();
         File.WriteAllText(Path.Combine(Logs, "anim_testi_" + emri + ".txt"), sb.ToString());
         Debug.Log("TempulliAnimTesti: '" + emri + "' mbaroi, gabime " + gabimet.Count);
+        string kthe = SessionState.GetString("AnimTesti_SkenaPara", "");
+        if (kthe != "") { SessionState.EraseString("AnimTesti_SkenaPara"); UnityEditor.SceneManagement.EditorSceneManager.OpenScene(kthe); }
+    }
+
+    // ZGJIMI: hap botën e kërkuar (vetëm kur skena e tanishme s'ka ndryshime të paruajtura)
+    static bool HapSkenen(string emri)
+    {
+        var aktive = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+        string rruga = "Assets/Scenes/" + emri + ".unity";
+        if (aktive.path == rruga) return true;
+        if (!File.Exists(rruga)) { Debug.LogWarning("TempulliAnimTesti: s'ka skenë " + rruga); return false; }
+        if (aktive.isDirty) { Debug.LogWarning("TempulliAnimTesti: skena " + aktive.name + " ka ndryshime të paruajtura - testi s'e ndërron"); return false; }
+        SessionState.SetString("AnimTesti_SkenaPara", aktive.path);
+        UnityEditor.SceneManagement.EditorSceneManager.OpenScene(rruga);
+        return true;
+    }
+
+    // ZGJIMI: çelësat e zgjimit për këtë test (vlerat e mëparshme të PlayerPrefs ruhen dhe kthehen pas testit)
+    static void VendosZgjimin(bool ndezur)
+    {
+        var ruaj = new StringBuilder();
+        for (int k = 0; k < ZgjimiCilesimet.NrCelesave; k++)
+        {
+            string kyc = "Zgjimi_" + (ZgjimiCilesimet.Celesi)k;
+            ruaj.Append(PlayerPrefs.GetInt(kyc, -1)).Append(',');
+            PlayerPrefs.SetInt(kyc, ndezur ? 1 : 0);
+        }
+        PlayerPrefs.Save();
+        SessionState.SetString("AnimTesti_ZgjimiPara", ruaj.ToString());
+        SessionState.SetString("AnimTesti_Zgjimi", ndezur ? "të gjithë PO" : "të gjithë JO");
+    }
+
+    static void KtheZgjimin()
+    {
+        string para = SessionState.GetString("AnimTesti_ZgjimiPara", "");
+        SessionState.EraseString("AnimTesti_ZgjimiPara"); SessionState.EraseString("AnimTesti_Zgjimi");
+        if (para == "") return;
+        var v = para.Split(',');
+        for (int k = 0; k < ZgjimiCilesimet.NrCelesave && k < v.Length; k++)
+        {
+            string kyc = "Zgjimi_" + (ZgjimiCilesimet.Celesi)k;
+            if (int.TryParse(v[k], out int x) && x >= 0) PlayerPrefs.SetInt(kyc, x); else PlayerPrefs.DeleteKey(kyc);
+        }
+        PlayerPrefs.Save();
     }
 
     // ---------------- përshkrimi i controller-it ----------------
