@@ -289,7 +289,7 @@ public partial class PlayerController : MonoBehaviour
         Vector3 side = Vector3.Cross(Vector3.up, lineDir);
         float lateral = Vector3.Dot(transform.position - lineOrigin, side);
         float newLat = Mathf.SmoothDamp(lateral, lateralTarget, ref lateralVel, lateralSmoothTime, laneChangeSpeed, dt);
-        float speedHere = (InWater ? Speed * 0.9f : Speed) * Fuqite.SpeedMul;
+        float speedHere = (InWater ? Speed * 0.9f : Speed) * Fuqite.SpeedMul * ZgjimiNgjarjet.ShpejtesiaShtese;   // ZGJIMI: shpejtimi gjatë shembjes së urës (1 pa të)
         if (teposhte)
         {
             speedHere *= 1.25f;

@@ -12,7 +12,8 @@ using UnityEngine;
 //                               dhe pamjet e gjendjeve (Logs/anim_pamje/<emri>/) → Logs/anim_testi_<emri>.txt
 // Pa menu: skedari "anim_bej.txt" në rrënjë të projektit, p.sh. "pershkruaj" ose "testi 180 pas".
 // ZGJIMI: opsione pas emrit: "demo", "skena=Bota_Akulli" (hap botën para testit, pastaj kthehet),
-//         "zgjimi=0" / "zgjimi=1" (të gjithë çelësat e ZgjimiCilesimet fikur/ndezur vetëm për këtë test)
+//         "zgjimi=0" / "zgjimi=1" (të gjithë çelësat e ZgjimiCilesimet fikur/ndezur vetëm për këtë test),
+//         "distanca=0.2" (pragjet e shkallëve të zgjimit shumëzohen me këtë, vetëm për këtë test)
 [InitializeOnLoad]
 public static class TempulliAnimTesti
 {
@@ -68,6 +69,7 @@ public static class TempulliAnimTesti
                 if (p[i] == "demo") demo = true;
                 else if (p[i].StartsWith("skena=")) skena = p[i].Substring(6);
                 else if (p[i].StartsWith("zgjimi=")) zgjimi = p[i].Substring(7);
+                else if (p[i].StartsWith("distanca=")) PlayerPrefs.SetFloat("Zgjimi_TestDistanca", float.Parse(p[i].Substring(9), System.Globalization.CultureInfo.InvariantCulture));
             }
             if (skena != "" && !HapSkenen(skena)) return;
             if (zgjimi != "") VendosZgjimin(zgjimi == "1");
@@ -106,7 +108,7 @@ public static class TempulliAnimTesti
         if (s != PlayModeStateChange.EnteredEditMode || Emri == "") return;
         Application.runInBackground = PlayerSettings.runInBackground;   // ZGJIMI: kthehet si në cilësimet e projektit
         string emri = Emri; Emri = "";
-        PlayerPrefs.DeleteKey("TempulliAnimTesti"); PlayerPrefs.DeleteKey("TempulliAnimDemo"); PlayerPrefs.Save();
+        PlayerPrefs.DeleteKey("TempulliAnimTesti"); PlayerPrefs.DeleteKey("TempulliAnimDemo"); PlayerPrefs.DeleteKey("Zgjimi_TestDistanca"); PlayerPrefs.Save();
         var sb = new StringBuilder();
         sb.AppendLine("Testi i animacioneve '" + emri + "' " + System.DateTime.Now.ToString("yyyy-MM-dd HH:mm") + ", " + Sekonda + " s");
         string mat = Path.Combine(Logs, "anim_pamje", emri, "matjet.txt");

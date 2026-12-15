@@ -464,6 +464,13 @@ public partial class TrackSpawner : MonoBehaviour
         }
     }
 
+    // ZGJIMI: pjesët e shtegut që mbarojnë para distancës "deri" (ura që shembet pas Artës; ZgjimiNgjarjet)
+    public void PjesetPrapa(List<Transform> lista, float deri)
+    {
+        lista.Clear();
+        foreach (var p in pieces) if (p.endDist < deri && p.go != null) lista.Add(p.go.transform);
+    }
+
     public Junction NextJunction()
     {
         foreach (var j in junctions) if (!j.passed) return j;
