@@ -6,9 +6,9 @@ using UnityEngine;
 //  - girlanda me llamba me ngjyra mes fenerëve dhe mbi portat e mëdha
 //  - dhurata dhe shkopinj karameleje mbi bordura, ishuj shkëmbi me pisha me borë anash urës
 // Gjithçka është statike: TrackSpawner i bashkon mesh-et sipas materialit (pak thirrje vizatimi edhe në telefon).
-// IDENTITETI (Faza 8): kur çelësi "Identiteti i ri" është PO, bota bëhet "Dimri në Bjeshkë", pa motive festash:
+// IDENTITETI (Faza 8): kur çelësi "Identiteti i ri" është PO, bota bëhet "Pylli i dimrit", pa motive festash:
 //  fenerë pa fjongo, litarë me akullore në vend të girlandave, dru zjarri në vend të dhuratave,
-//  muranë (grumbuj gurësh shenje, si në malet shqiptare) në vend të karameleve.
+//  grumbuj gurësh shenje (si në shtigjet e maleve) në vend të karameleve.
 public static class Dimri
 {
     static Material baza, bora, hekuri, xhami, kuqe, bardhe, shirit, pisha, trungu;
@@ -270,7 +270,7 @@ public static class Dimri
         Kuti(g, "Drute_Bora", new Vector3(0f, r * 4.5f, 0f), new Vector3(r * 2.4f, r * 0.35f, gjat * 0.9f), bora);
     }
 
-    // IDENTITETI: muranë: gurë të sheshtë njëri mbi tjetrin (shenjë rruge në male), me pak borë në majë
+    // IDENTITETI: grumbull gurësh shenje: gurë të sheshtë njëri mbi tjetrin (shenjë shtegu në male), me pak borë në majë
     static void Murane(Transform t, Vector3 pos, float lart)
     {
         var g = new GameObject("Murana").transform;

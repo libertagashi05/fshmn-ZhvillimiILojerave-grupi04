@@ -11,7 +11,7 @@ public static class HudStili
     static readonly Color ari = new Color(1f, 0.82f, 0.42f);
     public static Color Ari => Identiteti.On ? Identiteti.Okra : ari;   // IDENTITETI: theksi okër në vend të arit
 
-    // IDENTITETI: teksturat e stilit të ri (qilim: e kuqe e errët, e zezë, okër, motive rombesh dhe trekëndëshash)
+    // IDENTITETI: teksturat e stilit të ri (e kuqe e errët, e zezë, okër, breza me romba dhe trekëndësha)
     static Texture2D qilimFondi, qilimMotivi, emblemaIRe, monedhaIlire;
     static GUIStyle qilimSt;
 
@@ -149,7 +149,7 @@ public static class HudStili
             g.a = mbushja;
             return g;
         });
-        // monedha ilire: argjend, buzë e parregullt, rreth pikash dhe yll me 8 rreze në mes
+        // monedha e argjendtë: buzë e parregullt, rreth pikash dhe yll me 8 rreze në mes
         monedhaIlire = Vizato(64, 64, (x, y) =>
         {
             Vector2 v = new Vector2(x - 32f, y - 32f);
