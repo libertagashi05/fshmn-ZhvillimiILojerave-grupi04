@@ -234,7 +234,7 @@ public class GameManager : MonoBehaviour
         else SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
-    public int Score => player == null ? 0 : Mathf.FloorToInt(player.TotalDistance) + player.Coins * 10;
+    public int Score => player == null ? 0 : Mathf.FloorToInt(player.TotalDistance) + player.Coins * 10 + Kombo.PiketBonus;   // ZGJIMI: bonusi i shumëzuesit (0 me çelësin fikur)
 
     public void GameOver()
     {

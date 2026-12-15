@@ -132,6 +132,7 @@ public class SoundFX : MonoBehaviour
             "step" => step, "die" => die, "lane" => lane,
             "rumble" => rumble, "whoosh" => whoosh, "boom" => boom, "fuqi" => fuqi, "tik" => tik, _ => null
         };
+        if (what == "coin" && Kombo.I != null && Kombo.I.LuajMonedhen(c)) return;   // ZGJIMI: tingulli i monedhës ngjitet gjatë vargut
         if (c != null) sfx.PlayOneShot(c, what == "step" ? 0.5f : 1f);
     }
 
