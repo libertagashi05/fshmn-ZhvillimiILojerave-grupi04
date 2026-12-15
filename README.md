@@ -83,6 +83,8 @@ Profesori vërejti që pamja i ngjante shumë Temple Run 2 për ta hostuar lojë
 | "Varri i faraonit" | "Kripta e lashtë" |
 | Nata, Vullkani dhe Varri shumë të errëta | Ambient dhe mjegull më të çelëta, ekspozim më i lartë dhe fener para Artës: pengesat shihen edhe në telefon e projektor |
 | Kulshedra | Dragoi (vetëm emri në ekran; kodi mbetet `Kulshedra.cs`) |
+| Vagoni mbi shina në minierë | **Disku i lashtë**: disk guri që fluturon mbi një kanal drite, me simbole që rrotullohen; Arta qëndron mbi të si mbi dërrasë |
+| Teposhtja e akullit me shpejtësi fikse | Akull më real: shpejtohet gradualisht teposhtë dhe frenon butë në fund, më pak kapje anash, borë buzëve, çarje në akull dhe spërkatje bore pas këmbëve |
 
 Kodi: `Assets/Scripts/Zgjimi/Identiteti.cs` dhe lidhjet e shënuara me `// IDENTITETI` (`grep -rn IDENTITETI Assets/Scripts`).
 

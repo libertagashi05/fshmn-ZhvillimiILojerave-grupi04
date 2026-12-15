@@ -43,6 +43,7 @@ Kur heq disa faza, nis nga më e reja, sepse fazat e mëvonshme përdorin kodin 
 | `249f84b` | F8 Identiteti i ri: HUD i ri dhe vendosje tjetër, Pylli i dimrit, monedhat argjendi |
 | `7a874f7` | F8b Botët e errëta më të ndritshme (Nata, Vullkani, Kripta) dhe fener para Artës; emrat Pylli i dimrit, Kripta e lashtë |
 | `ddb354c` | Emri në ekran: Kulshedra → Dragoi |
+| `001c50b` | F8c Disku i lashtë (në vend të vagonit) dhe akulli më real |
 
 Shembull: për të hequr vetëm boss-in, `git revert 40e2653`.
 Për identitetin e ri ka edhe tag-un `para-identitetit` (gjendja menjëherë para tij) dhe kopjen `Kopje_rezerve/2026-12-15_para_identitetit/`.
