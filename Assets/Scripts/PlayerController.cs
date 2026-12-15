@@ -92,6 +92,7 @@ public partial class PlayerController : MonoBehaviour
     public bool NeSalto => neSalto;
     public bool NeAkull => neAkull;
     float vagonNgri;
+    float akullMul = 1f;   // IDENTITETI: shpejtimi gradual në teposhtën e akullit (dhe frenimi pas saj)
 
     // hash-et e parametrave të Animator-it (llogariten një herë, jo me string në çdo frame)
     static readonly int A_FromSlide = Animator.StringToHash("FromSlide"), A_Sliding = Animator.StringToHash("Sliding"),
@@ -288,9 +289,16 @@ public partial class PlayerController : MonoBehaviour
         // ---- lëvizja ----
         Vector3 side = Vector3.Cross(Vector3.up, lineDir);
         float lateral = Vector3.Dot(transform.position - lineOrigin, side);
-        float newLat = Mathf.SmoothDamp(lateral, lateralTarget, ref lateralVel, lateralSmoothTime, laneChangeSpeed, dt);
+        float newLat = Mathf.SmoothDamp(lateral, lateralTarget, ref lateralVel, lateralSmoothTime * (teposhte && Identiteti.On ? 1.6f : 1f), laneChangeSpeed, dt);   // IDENTITETI: më pak kapje në akull
         float speedHere = (InWater ? Speed * 0.9f : Speed) * Fuqite.SpeedMul * ZgjimiNgjarjet.ShpejtesiaShtese;   // ZGJIMI: shpejtimi gjatë shembjes së urës (1 pa të)
-        if (teposhte)
+        if (teposhte && Identiteti.On)
+        {
+            akullMul = Mathf.MoveTowards(Mathf.Max(akullMul, 1.05f), 1.4f, dt * 0.2f);   // IDENTITETI: shpejtohet teposhtë
+            speedHere *= akullMul;
+            if (vy <= 0f) vy = -2f - speedHere * tepTan;
+        }
+        else if (akullMul > 1f) { akullMul = Mathf.MoveTowards(akullMul, 1f, dt * 0.3f); speedHere *= akullMul; }   // IDENTITETI: frenim i butë pas akullit
+        if (teposhte && !Identiteti.On)
         {
             speedHere *= 1.25f;
             if (vy <= 0f) vy = -2f - speedHere * tepTan;   // mbetet ngjitur pas akullit (pa "fluturime" të vogla)
@@ -414,7 +422,7 @@ public partial class PlayerController : MonoBehaviour
             animNgrire = false;
             animator.SetFloat(A_Prirja, prirja);
             bool ulet = slideTimer > 0f && kaVagonUlur;
-            int deshira = ulet ? H_VagonUlur : H_Vagoni;
+            int deshira = ulet ? H_VagonUlur : (Identiteti.On && kaAkull ? H_Akulli : H_Vagoni);   // IDENTITETI: mbi disk qëndron si në dërrasë
             if (!NeGjendje(deshira)) animator.CrossFadeInFixedTime(deshira, ulet ? 0.08f : 0.18f);
             return;
         }

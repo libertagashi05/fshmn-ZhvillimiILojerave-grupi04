@@ -643,6 +643,7 @@ public partial class TrackSpawner : MonoBehaviour
     // shinat e vagonit: dy shina hekuri mbi traversa druri
     void Shinat(Transform t, float z0, float z1)
     {
+        if (Identiteti.On) { KanaliDrites(t, z0, z1); return; }   // IDENTITETI: disku i lashtë rrëshqet mbi kanal drite
         float len = z1 - z0;
         if (len < 0.1f) return;
         float zc = (z0 + z1) * 0.5f;
@@ -651,6 +652,20 @@ public partial class TrackSpawner : MonoBehaviour
             Block(t, "Shina", new Vector3(s * 0.5f, 0.07f, zc), new Vector3(0.09f, 0.1f, len), stoneDark, false);
         for (float z = z0 + 0.45f; z < z1; z += 1.1f)
             Block(t, "Traversa", new Vector3(0, 0.025f, z), new Vector3(1.45f, 0.05f, 0.26f), dru, false);
+    }
+
+    // IDENTITETI: kanali i diskut: brazdë guri e errët, dy vija drite anash dhe simbole që ndriçojnë në mes
+    void KanaliDrites(Transform t, float z0, float z1)
+    {
+        float len = z1 - z0;
+        if (len < 0.1f) return;
+        float zc = (z0 + z1) * 0.5f;
+        var drite = glow != null ? glow : gold;
+        Block(t, "Kanali", new Vector3(0, 0.012f, zc), new Vector3(1.5f, 0.024f, len), stoneDark, false);
+        for (int s = -1; s <= 1; s += 2)
+            Block(t, "Kanali_Vija", new Vector3(s * 0.66f, 0.03f, zc), new Vector3(0.06f, 0.03f, len), drite, false);
+        for (float z = z0 + 1.2f; z < z1 - 0.3f; z += 3.2f)
+            Block(t, "Kanali_Simboli", new Vector3(0, 0.03f, z), new Vector3(0.3f, 0.02f, 0.3f), drite, false).transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
     }
 
     // ---------------- varri: korridor nën tokë me mure, tavan, kolona, pishtarë dhe statuja ----------------
@@ -723,6 +738,7 @@ public partial class TrackSpawner : MonoBehaviour
             }
         }
         Coins(t, 0, 56f, 6, 0.9f, 1.6f, false);   // pa portë: Arta zbret më këmbë (snowboard), jo shtrirë
+        if (Identiteti.On) AkullReal(t, len);   // IDENTITETI: borë anash dhe çarje në akull
         // këmbët e rampës (vertikale)
         for (float z = 8f; z < L; z += 24f)
         {
@@ -739,6 +755,30 @@ public partial class TrackSpawner : MonoBehaviour
         trackDist += L;
         cursor += dir * L + Vector3.down * D;
         AddPiece(t0, trackDist, korr);
+    }
+
+    // IDENTITETI: akulli i teposhtës më real: shirita bore buzë bordurave dhe çarje të holla të bardha në sipërfaqe
+    void AkullReal(Transform t, float len)
+    {
+        Dimri.Pergatit(this);
+        var bora = Dimri.Bora;
+        for (int s = -1; s <= 1; s += 2)
+        {
+            Block(t, "Akulli_Bora", new Vector3(s * (H - 0.25f), 0.02f, len * 0.5f), new Vector3(0.7f, 0.05f, len), bora, false);
+            for (float z = Random.Range(1f, 5f); z < len - 2f; z += Random.Range(4f, 9f))
+                Block(t, "Akulli_Grumbull", new Vector3(s * (H - 0.35f), 0.05f, z), new Vector3(Random.Range(0.4f, 0.8f), 0.12f, Random.Range(1.2f, 2.6f)), bora, false);
+        }
+        for (float z = Random.Range(2f, 6f); z < len - 3f; z += Random.Range(3f, 7f))
+        {
+            float x = Random.Range(-H + 1f, H - 1f);
+            var c = Block(t, "Akulli_Carja", new Vector3(x, 0.005f, z), new Vector3(0.035f, 0.012f, Random.Range(1.2f, 3.5f)), bora, false);
+            c.transform.localRotation = Quaternion.Euler(0f, Random.Range(-55f, 55f), 0f);
+            if (Random.value < 0.6f)
+            {
+                var d = Block(t, "Akulli_Carja", new Vector3(x + Random.Range(-0.4f, 0.4f), 0.005f, z + Random.Range(0.3f, 1.2f)), new Vector3(0.03f, 0.012f, Random.Range(0.6f, 1.6f)), bora, false);
+                d.transform.localRotation = Quaternion.Euler(0f, Random.Range(-80f, 80f), 0f);
+            }
+        }
     }
 
     // ---------------- portali për në botën tjetër ----------------
