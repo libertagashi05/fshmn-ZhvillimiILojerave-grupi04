@@ -157,6 +157,7 @@ public partial class PlayerController : MonoBehaviour
         if (zip != null) { ZipUpdate(dt); return; }
 
         ReadInput(out bool left, out bool right, out float axis, out bool jump, out bool slide);
+        KontrolletEReja.Merr(ref jump, ref slide);   // ZGJIMI: shtypjet e ruajta (p.sh. në fund të litarit)
         // gjatë vrapit të shpejtë kthesat dhe gropat merren vetë (si autopiloti)
         if (Autopilot || Fuqite.Vrapon) AutoInput(ref left, ref right, ref axis, ref jump, ref slide);
         if (vagon) Vagon(ref left, ref right, ref axis, ref jump, dt);
@@ -221,9 +222,10 @@ public partial class PlayerController : MonoBehaviour
         else airTime += dt;
         wasGrounded = grounded;
 
-        if (jump) jumpBufferTimer = jumpBufferTime;
-        else jumpBufferTimer -= dt;
-        bool canJump = grounded || Time.time - lastGroundedTime < coyoteTime;
+        // ZGJIMI: buffer-i (kohë reale) dhe coyote nga ZgjimiCilesimet; me çelësin fikur: jumpBufferTime, dt, coyoteTime
+        if (jump) jumpBufferTimer = KontrolletEReja.BufferKercimi(jumpBufferTime);
+        else jumpBufferTimer -= KontrolletEReja.Dt(dt);
+        bool canJump = grounded || Time.time - lastGroundedTime < KontrolletEReja.Coyote(coyoteTime);
         if (jumpBufferTimer > 0f && canJump && vy <= 0.5f)
         {
             jumpBufferTimer = 0f;
@@ -489,7 +491,8 @@ public partial class PlayerController : MonoBehaviour
         zipKoha += dt;
 
         // anim: të njëjtat taste / swipe si për lëvizjen anash (shtypje = një "korsi", mbajtje = lëvizje e vazhdueshme)
-        ReadInput(out bool left, out bool right, out float axis, out _, out _);
+        ReadInput(out bool left, out bool right, out float axis, out bool zipKercim, out bool zipRreshqitje);
+        KontrolletEReja.Regjistro(zipKercim, zipRreshqitje);   // ZGJIMI: ruhen për fundin e litarit (buffer)
         float A = TrackSpawner.AnimiLitarit;
         if (Autopilot || Fuqite.Vrapon) zipCak = AutoLitari();
         else
@@ -794,6 +797,8 @@ public partial class PlayerController : MonoBehaviour
         if (Fuqite.Pathyeshem) { Fuqite.Thyej(hit.collider, hit.point); return; }
         Vector3 n = hit.normal; n.y = 0;
         bool sideHit = n.sqrMagnitude > 0.01f && Mathf.Abs(Vector3.Dot(n.normalized, lineDir)) < 0.45f;
+        // ZGJIMI: cepi i pengesës (mbivendosje e vogël anash) = pengim, jo vdekje
+        if (!sideHit && KontrolletEReja.PrekjeELehte(hit.collider.bounds, transform.position, cc.radius, lineDir, ref n)) sideHit = true;
         if (sideHit)
         {
             if (Time.time - LastStumbleTime < 0.6f) return;               // e njëjta përplasje

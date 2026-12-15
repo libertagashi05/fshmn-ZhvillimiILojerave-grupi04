@@ -75,18 +75,20 @@ public class BotaAplikuesi : MonoBehaviour
         s.pishtarDrita = tema.pishtarDrita;
 
         // theksi i pengesave: material që shkëlqen (HDR + bloom), vetëm kur tema e kërkon
-        if (tema.pengesaTheks.maxColorComponent > 0f)
+        Color ngjyraTheksit = KontrolletEReja.NgjyraTheksit(tema.pengesaTheks, tema.mjegullaFillim);   // ZGJIMI: theks edhe në botët me mjegull të dendur
+        if (ngjyraTheksit.maxColorComponent > 0f)
         {
             var baza = s.glow != null ? s.glow : s.stone;
             if (baza != null)
             {
                 var m = new Material(baza) { name = "Theksi_" + tema.name };
-                Color c = tema.pengesaTheks;
+                Color c = ngjyraTheksit;   // ZGJIMI: (ishte tema.pengesaTheks)
                 float max = Mathf.Max(1f, c.maxColorComponent);
                 if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", new Color(c.r / max, c.g / max, c.b / max, 1f));
                 if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", null);
                 m.EnableKeyword("_EMISSION");
                 m.SetColor("_EmissionColor", c);
+                KontrolletEReja.TheksPaMjegull(m, c);   // ZGJIMI: shiriti nuk zbehet nga mjegulla
                 teKrijuara.Add(m);
                 s.theks = m;
             }

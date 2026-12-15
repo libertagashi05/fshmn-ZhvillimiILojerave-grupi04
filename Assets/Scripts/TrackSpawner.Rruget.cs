@@ -68,7 +68,7 @@ public partial class TrackSpawner
         Block(t, "Brezi", new Vector3(0, -1.9f, c), new Vector3(J + 0.6f, 1.0f, J + 0.6f), carved, false);
         Block(t, "Kembet", new Vector3(0, -27f, c), new Vector3(J - 2.3f, 50f, J - 2.3f), wall, false);
         var front = Block(t, "Muri_Perballe", new Vector3(0, 2.2f, wallZ), new Vector3(Wd + 1.4f, 4.4f, 0.9f), wall, true);
-        front.AddComponent<Obstacle>();
+        KontrolletEReja.Pengese(front);   // ZGJIMI: hitbox më i vogël se pamja (çelësi fikur = AddComponent<Obstacle>)
         Block(t, "Muri_Brezi", new Vector3(0, 3.6f, wallZ - 0.5f), new Vector3(Wd + 1.5f, 0.9f, 0.15f), carved, false);
         Gable(t, new Vector3(0, 4.4f, wallZ), Wd + 2.2f, 2.2f, 1.6f);
         for (int s = -1; s <= 1; s += 2)
@@ -248,7 +248,7 @@ public partial class TrackSpawner
     {
         const float z = 9f, poshte = 1.1f, lart = 4.4f;
         var m = Block(t, "Porta_Sekrete", new Vector3(0, (poshte + lart) * 0.5f, z), new Vector3(Wd + 1.6f, lart - poshte, 0.9f), wall, true);
-        m.AddComponent<Obstacle>();
+        KontrolletEReja.Pengese(m);   // ZGJIMI: hitbox më i vogël se pamja (çelësi fikur = AddComponent<Obstacle>)
         Block(t, "Porta_Sekrete_Brezi", new Vector3(0, 3.4f, z - 0.5f), new Vector3(Wd + 1.7f, 0.8f, 0.15f), carved, false);
         Gable(t, new Vector3(0, lart, z), Wd + 2.2f, 1.6f, 1.4f);
         // gurë të thyer përgjatë të çarës (pa collider, mbi 1,1 m)

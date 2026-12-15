@@ -169,7 +169,8 @@ public class GameManager : MonoBehaviour
                 Steps();
                 break;
             case State.Paused: if (pause || confirm) Resume(); break;
-            case State.Over: if (confirm && Time.unscaledTime - overTime > 0.8f) Restart(true); break;
+            // ZGJIMI: edhe një prekje/klik kudo rifillon; vonesa nga ZgjimiCilesimet (çelësi fikur: 0.8 s, vetëm tastet)
+            case State.Over: if ((confirm || KontrolletEReja.PrekjeRifillimi()) && Time.unscaledTime - overTime > KontrolletEReja.Vonesa(0.8f)) Restart(true); break;
         }
     }
 
@@ -422,6 +423,8 @@ public class GameManager : MonoBehaviour
             GUI.Label(new Rect(panel.x + 10 * s, panel.y + 222 * s, panel.width - 20 * s, 30 * s), player.DeathReason, small);
             if (Button(new Rect(bx, panel.y + 255 * s, bw, bh), "LUAJ SËRISH")) Restart(true);
             if (Button(new Rect(bx, panel.y + 325 * s, bw, bh), "MENUJA")) Restart(false);
+            KontrolletEReja.Butonat(new Rect(bx, panel.y + 255 * s, bw, bh), new Rect(bx, panel.y + 325 * s, bw, bh));   // ZGJIMI: prekja mbi butona s'rifillon dy herë
+            KontrolletEReja.TekstiRifillimit(panel, s, label, overTime);   // ZGJIMI: "Prek kudo për të rifilluar"
             DrawDeathPhoto(panel, s);
         }
         else if (state == State.Playing && player.TotalDistance < 25f)

@@ -793,7 +793,7 @@ public partial class TrackSpawner : MonoBehaviour
         Block(t, "Kembet", new Vector3(0, -27f, c), new Vector3(J - 2.3f, 50f, J - 2.3f), wall, false);
         // muri përballë (vret nëse nuk kthehesh) - mur tempulli me brez të gdhendur
         var front = Block(t, "Muri_Perballe", new Vector3(0, 2.2f, wallZ), new Vector3(Wd + 1.4f, 4.4f, 0.9f), wall, true);
-        front.AddComponent<Obstacle>();
+        KontrolletEReja.Pengese(front);   // ZGJIMI: hitbox më i vogël se pamja (çelësi fikur = AddComponent<Obstacle>)
         Block(t, "Muri_Brezi", new Vector3(0, 3.6f, wallZ - 0.5f), new Vector3(Wd + 1.5f, 0.9f, 0.15f), carved, false);
         Gable(t, new Vector3(0, 4.4f, wallZ), Wd + 2.2f, 2.2f, 1.6f);
         // bordura në anën e mbyllur
@@ -919,7 +919,7 @@ public partial class TrackSpawner : MonoBehaviour
                 if (lane == free) { Coins(t, lane * laneWidth, z - 4f, 3, 0.8f, 1.5f, false); continue; }
                 if ((lire & V.Pengesa.Maska(lane)) != 0) continue;
                 var b = Block(t, "Blloku_Lumi", new Vector3(lane * laneWidth, 0.6f, z), new Vector3(laneWidth * 0.75f, 1.5f, 1.4f), null, true);
-                b.AddComponent<Obstacle>();
+                KontrolletEReja.Pengese(b);   // ZGJIMI: hitbox më i vogël se pamja (çelësi fikur = AddComponent<Obstacle>)
                 b.GetComponent<MeshRenderer>().enabled = false;
                 if (rocks.Count > 4) Place(rocks[4], b.transform, new Vector3(0, -0.2f, 0), Random.Range(0f, 360f), 0.36f);
                 else Block(b.transform, "Guri", Vector3.zero, new Vector3(laneWidth * 0.75f, 1.5f, 1.4f), rock, false);
@@ -982,7 +982,7 @@ public partial class TrackSpawner : MonoBehaviour
     void FallenTree(Transform t, float z)
     {
         var o = Block(t, "Porta_Trungu", new Vector3(0, 2.05f, z), new Vector3(Wd - 0.6f, 1.9f, 1.8f), null, true);
-        o.AddComponent<Obstacle>();
+        KontrolletEReja.Pengese(o);   // ZGJIMI: hitbox më i vogël se pamja (çelësi fikur = AddComponent<Obstacle>)
         o.GetComponent<MeshRenderer>().enabled = false;
         var mat = barkTex != null ? barkTex : bark;
         float yaw = Random.Range(-8f, 8f);
@@ -1120,7 +1120,7 @@ public partial class TrackSpawner : MonoBehaviour
     void Root(Transform t, float z)
     {
         var o = Block(t, "Rrenja", new Vector3(0, 0.35f, z), new Vector3(Wd - 0.6f, 0.7f, 0.7f), null, true);
-        o.AddComponent<Obstacle>();
+        KontrolletEReja.Pengese(o);   // ZGJIMI: hitbox më i vogël se pamja (çelësi fikur = AddComponent<Obstacle>)
         o.GetComponent<MeshRenderer>().enabled = false;
         o.transform.localRotation = Quaternion.Euler(0, 0, Random.Range(-3f, 3f));
         // vija mbi rrënjë (kërce mbi të) dhe vija në dysheme para saj
@@ -1153,7 +1153,7 @@ public partial class TrackSpawner : MonoBehaviour
     {
         // trau i gdhendur (rrëshqit poshtë tij) mbi dy shtylla guri
         var beam = Block(t, "Porta", new Vector3(0, 2.0f, z), new Vector3(Wd - 0.6f, 1.8f, 0.7f), carved, true);
-        beam.AddComponent<Obstacle>();
+        KontrolletEReja.Pengese(beam);   // ZGJIMI: hitbox më i vogël se pamja (çelësi fikur = AddComponent<Obstacle>)
         // buza e poshtme e traut (rrëshqit poshtë saj) dhe buza e sipërme
         Theks(t, new Vector3(0, 1.16f, z - 0.37f), new Vector3(Wd - 0.6f, 0.12f, 0.05f));
         Theks(t, new Vector3(0, 2.84f, z - 0.37f), new Vector3(Wd - 0.6f, 0.06f, 0.05f));
@@ -1161,7 +1161,7 @@ public partial class TrackSpawner : MonoBehaviour
         for (int s = -1; s <= 1; s += 2)
         {
             var p = Block(t, "Porta_Shtylla", new Vector3(s * (H - 0.35f), 1.45f, z), new Vector3(0.6f, 2.9f, 0.8f), wall, true);
-            p.AddComponent<Obstacle>();
+            KontrolletEReja.Pengese(p);   // ZGJIMI: hitbox më i vogël se pamja (çelësi fikur = AddComponent<Obstacle>)
         }
     }
 
@@ -1169,7 +1169,7 @@ public partial class TrackSpawner : MonoBehaviour
     {
         float bw = laneWidth * 0.85f;
         var b = Block(t, "Blloku", new Vector3(x, 1.2f, z), new Vector3(bw, 2.4f, 1.2f), wall, true);
-        b.AddComponent<Obstacle>();
+        KontrolletEReja.Pengese(b);   // ZGJIMI: hitbox më i vogël se pamja (çelësi fikur = AddComponent<Obstacle>)
         // korniza që shkëlqen në faqen përpara: buza e sipërme dhe anët
         Theks(t, new Vector3(x, 2.34f, z - 0.66f), new Vector3(bw, 0.08f, 0.05f));
         Theks(t, new Vector3(x - bw * 0.5f + 0.04f, 1.17f, z - 0.66f), new Vector3(0.08f, 2.34f, 0.05f));
