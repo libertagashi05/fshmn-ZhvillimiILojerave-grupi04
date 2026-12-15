@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 087cd3ec71814104ea54417f80558d04, type: 3}
+  m_Name: ZgjimiCilesimet
+  m_EditorClassIdentifier: Assembly-CSharp::ZgjimiCilesimet
+  kontrolletEReja: 1
+  kombo: 1
+  tempulliZgjohet: 1
+  kulshedra: 1
+  degezimet: 1
+  boss: 1
+  tutoriali: 1
+  audioIRi: 1
+  bufferKercimi: 0.15
+  bufferRreshqitjeje: 0.15
+  coyote: 0.1
+  hitboxZvogelimi: 0.15
+  prekjaLeheAnash: 0.4
+  voneseRifillimi: 0.8
+  theksPaMjegull: 1
+  theksShader: {fileID: 4800000, guid: 6b16ef7f6b024c446b9a7754ad80af11, type: 3}
+  theksBotetMeMjegull: {r: 2.6, g: 0.75, b: 0.3, a: 1}
+  mjegullaEDendurNen: 40

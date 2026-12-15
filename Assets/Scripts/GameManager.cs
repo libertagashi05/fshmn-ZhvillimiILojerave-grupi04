@@ -144,7 +144,7 @@ public class GameManager : MonoBehaviour
             mute = k.mKey.wasPressedThisFrame;
         }
         var ts = Touchscreen.current;
-        if ((state == State.Menu || state == State.Intro) && ts != null && ts.primaryTouch.press.wasPressedThisFrame) confirm = true;
+        if ((state == State.Menu || state == State.Intro) && ts != null && ts.primaryTouch.press.wasPressedThisFrame && !ZgjimiPaneli.PrekjeEPanelit(ts.primaryTouch.position.ReadValue())) confirm = true;   // ZGJIMI: jo prekjet e panelit/butonit të cilësimeve
 #else
         confirm = Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space);
         pause = Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P);
@@ -157,7 +157,7 @@ public class GameManager : MonoBehaviour
         if (mute) ToggleMute();
         switch (state)
         {
-            case State.Menu: if (confirm) BeginIntro(); break;
+            case State.Menu: if (confirm && !ZgjimiPaneli.Hapur) BeginIntro(); break;   // ZGJIMI: paneli i cilësimeve
             case State.Intro:
                 if (!intro.Running) { IntroFailed(); break; }
                 if (confirm || pause) intro.Skip();
@@ -383,6 +383,7 @@ public class GameManager : MonoBehaviour
 
         if (state == State.Menu)
         {
+            if (ZgjimiPaneli.Vizato(panel, s, button, panelStyle)) return;   // ZGJIMI: paneli "Cilësimet (test)"
             GUI.Box(panel, GUIContent.none, panelStyle);
             GUI.Label(new Rect(panel.x, panel.y + 20 * s, panel.width, 80 * s), "TEMPULLI I HUMBUR", title);
             GUI.Label(new Rect(panel.x + 30 * s, panel.y + 105 * s, panel.width - 60 * s, 90 * s),
@@ -397,6 +398,7 @@ public class GameManager : MonoBehaviour
             PlayerController.Autopilot = GUI.Toggle(new Rect(panel.x + 20 * s, panel.y + panel.height - 30 * s, 260 * s, 26 * s), PlayerController.Autopilot, " Autopilot (test)");
             bool st = DemoMode ? PlayerController.StressTest : GUI.Toggle(new Rect(panel.x + 280 * s, panel.y + panel.height - 30 * s, 260 * s, 26 * s), PlayerController.StressTest, " Testo animacionet");
             if (st != PlayerController.StressTest) { PlayerController.StressTest = st; if (st) PlayerController.Autopilot = true; }
+            if (!DemoMode) ZgjimiPaneli.Butoni(panel, s, button);   // ZGJIMI: butoni "Cilësimet (test)"
         }
         else if (state == State.Paused)
         {
