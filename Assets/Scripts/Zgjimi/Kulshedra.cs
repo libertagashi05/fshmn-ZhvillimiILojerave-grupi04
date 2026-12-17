@@ -88,9 +88,12 @@ public class Kulshedra : MonoBehaviour
         Afersia = Mathf.InverseLerp(C.kulshedraLarg + 4f, C.kulshedraAfer, gap);
 
         // boss-i: kalon butë përpara Artës dhe kthehet pas kur mbaron
-        paraK = Mathf.MoveTowards(paraK, NeBoss && !player.IsDead ? 1f : 0f, dt / 1.6f);
+        // DUKSHMËRIA: kamera shikon përpara, ndaj Dragoi që ndiqte nga pas s'shihej kurrë. Tani fluturon sipër dhe para Artës
+        // (hyn duke kaluar mbi kokën e saj), sa më afër aq më poshtë; kthehet pas vetëm kur largohet ose kur të kap.
+        bool para = !player.IsDead && !largohet;
+        paraK = Mathf.MoveTowards(paraK, para ? 1f : 0f, dt / 1.6f);
         if (NeBoss) { perm = 0f; gap = Mathf.Max(gap, C.kulshedraLarg); }
-        if (paraK > 0f) Afersia = Mathf.Min(Afersia, 1f - paraK);
+        if (NeBoss && paraK > 0f) Afersia = Mathf.Min(Afersia, 1f - paraK);
         Pergatit();
         Trupi(kapi);
         Zjarri_Perditeso();
@@ -161,6 +164,8 @@ public class Kulshedra : MonoBehaviour
     // Modeli (placeholder) dhe lëvizja
     // =====================================================================
     const int NrSeg = 14;
+    const float Shk = 1.6f;   // DUKSHMËRIA: Dragoi 60% më i madh (shihej shumë i vogël nga kamera)
+    Transform[] krahet;
     Transform trupi, koka, hija;
     readonly Transform[] seg = new Transform[NrSeg];
     Renderer[] syte;
@@ -207,6 +212,20 @@ public class Kulshedra : MonoBehaviour
         syte = new Renderer[2];
         for (int s = 0; s < 2; s++)
             syte[s] = Pjese(koka, PrimitiveType.Cube, new Vector3(s == 0 ? -0.3f : 0.3f, 0.3f, 0.75f), new Vector3(0.2f, 0.1f, 0.12f), matSyte);
+        // DUKSHMËRIA: krahë që përplasen (silueta e dragoit dallohet menjëherë) dhe madhësi më e madhe
+        krahet = new Transform[2];
+        for (int s = 0; s < 2; s++)
+        {
+            int ana = s == 0 ? -1 : 1;
+            var pivot = new GameObject("Krahu").transform;
+            pivot.SetParent(seg[2], false);
+            pivot.localPosition = new Vector3(ana * 0.5f, 0.35f, 0f);
+            var k1 = Pjese(pivot, PrimitiveType.Cube, new Vector3(ana * 1.4f, 0f, -0.1f), new Vector3(2.8f, 0.06f, 1.5f), matLekura).transform;
+            Pjese(pivot, PrimitiveType.Cube, new Vector3(ana * 2.6f, 0f, -0.6f), new Vector3(1.4f, 0.05f, 1.1f), matBarku).transform.localRotation = Quaternion.Euler(0f, ana * 25f, 0f);
+            krahet[s] = pivot;
+        }
+        for (int i = 0; i < NrSeg; i++) seg[i].localScale = Vector3.one * Shk;
+        koka.localScale = Vector3.one * Shk;
         foreach (var r in trupi.GetComponentsInChildren<Renderer>())
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;   // hija është e vetë (më e lirë, edhe WebGL)
         trupi.gameObject.SetActive(false);
@@ -284,9 +303,9 @@ public class Kulshedra : MonoBehaviour
         // segmentet: secili te gjurma, me valë anash dhe lart-poshtë
         for (int i = NrSeg - 1; i >= 0; i--)
         {
-            float d = d0 - 0.8f - i * 0.95f;
+            float d = d0 - 0.8f * Shk - i * 0.95f * Shk;
             Vector3 p = PikaNe(d);
-            Vector3 p2 = PikaNe(d + 0.5f);
+            Vector3 p2 = PikaNe(d + 0.5f);   // (krahët përplasen më poshtë)
             Vector3 fw = p2 - p; fw.y = 0f;
             if (fw.sqrMagnitude < 1e-4f) fw = player.Forward;
             fw.Normalize();
@@ -308,6 +327,8 @@ public class Kulshedra : MonoBehaviour
         float g = Time.time - goditurKoha;
         if (g < 0.6f) kp += (up * 1.2f + player.Forward * 1.5f) * Mathf.Sin(g / 0.6f * Mathf.PI);
         koka.position = kp;
+        if (krahet != null)   // krahët përplasen
+            for (int s = 0; s < 2; s++) krahet[s].localRotation = Quaternion.Euler(0f, 0f, (s == 0 ? -1f : 1f) * (10f + 35f * Mathf.Sin(Time.time * 4.5f)));
         Vector3 nga = player.transform.position + up * 1.0f - kp;
         if (nga.sqrMagnitude > 0.01f) koka.rotation = Quaternion.Slerp(koka.rotation, Quaternion.LookRotation(nga), 1f - Mathf.Exp(-8f * Time.deltaTime));
         var ms = zjGj == GjZjarrit.Paralajmerim || Afersia > 0.75f ? matSyteNdezur : matSyte;
@@ -336,9 +357,12 @@ public class Kulshedra : MonoBehaviour
     Vector3 PikaPara(int i, float koha)
     {
         Vector3 fw = player.Forward, side = Vector3.Cross(Vector3.up, fw);
-        float d = C.bossLargesia + i * 0.95f;
+        // ndjekja (jo boss): 16 m para dhe 7 m lart kur është larg, 9 m para dhe 5 m lart kur është gati të kap
+        float baseD = NeBoss ? C.bossLargesia : Mathf.Lerp(16f, 9f, Afersia);
+        float baseH = NeBoss ? C.bossLartesia : Mathf.Lerp(7f, 5f, Afersia);
+        float d = baseD + i * 0.95f * Shk;
         Vector3 p = player.transform.position + fw * d;
-        p.y = player.GroundY + C.bossLartesia + Mathf.Sin(koha * 2.1f - i * 0.45f) * 0.5f;
+        p.y = player.GroundY + baseH + Mathf.Sin(koha * 2.1f - i * 0.45f) * 0.5f;
         p += side * (Mathf.Sin(koha * 0.8f) * 2.2f + Mathf.Sin(koha * 3.2f - i * 0.55f) * 0.8f * (i / (float)NrSeg));
         return p;
     }
