@@ -283,6 +283,15 @@ public class Boss : MonoBehaviour
         }
     }
 
+    // HARKU I DIELLIT: goditja me shigjetë vlen sa një statujë e rrëzuar
+    public void GoditjeHarku()
+    {
+        if (!aktiv) return;
+        rrezuar++; NrStatujaRrezuar++;
+        Luaj(klipRrezimi, 1f);
+        if (Kulshedra.I != null) Kulshedra.I.Goditu();
+    }
+
     // ---------------- gurët nga lart ----------------
     bool Gurët_Nis()
     {

@@ -19,8 +19,18 @@ public class ArtaRig : MonoBehaviour
     public static Vector3 LookOverridePos;
     float wLook, wHands;
     Vector3 lookPos;
+    // HARKU I DIELLIT (HarkuDiellit.cs): pesha e pozës së gjuajtjes, drejtimi nga Dragoi dhe caku për kokën
+    public static float HarkW;
+    public static Vector3 HarkDrejtimi = Vector3.forward, HarkCaku;
+    Vector3 tlLok, trLok;
+    bool levizur;
 
-    void Start() { if (player) lookPos = player.transform.position + player.Forward * lookDistance + Vector3.up * 1.6f; }
+    void Start()
+    {
+        if (player) lookPos = player.transform.position + player.Forward * lookDistance + Vector3.up * 1.6f;
+        if (handTargetL) tlLok = handTargetL.localPosition;
+        if (handTargetR) trLok = handTargetR.localPosition;
+    }
 
     void Update()
     {
@@ -41,6 +51,8 @@ public class ArtaRig : MonoBehaviour
                 want = Vector3.Lerp(want, j.center + j.newDir * lookDistance + Vector3.up * 1.6f, k * 0.8f);
             }
         }
+        bool hark = HarkW > 0.001f && !player.IsDead && !player.OnZipline;
+        if (hark) want = HarkCaku;   // HARKU: koka shikon Dragoin
         if (LookOverride) want = LookOverridePos;
         lookPos = Vector3.Lerp(lookPos, want, 1f - Mathf.Exp(-(LookOverride ? 3.5f : 6f) * dt));
         if (lookTarget) lookTarget.position = lookPos;
@@ -50,8 +62,27 @@ public class ArtaRig : MonoBehaviour
         lw *= 1f - player.ShikimPrapa;   // kur shikon pas shpine (shtresa "Shikimi"), koka s'tërhiqet përpara
         if (LookOverride && alive) lw = 0.95f;
         float hw = alive && player.OnZipline ? 1f : 0f;
-        wLook = Mathf.MoveTowards(wLook, lw, dt * (player.NeSalto ? 12f : 3f));   // gjatë saltos koka s'kthehet
-        wHands = Mathf.MoveTowards(wHands, hw, dt * 4f);
+        // HARKU: dora e majtë shtrihet me harkun drejt Dragoit, e djathta tërheq kordën te gjoksi
+        if (hark && handTargetL && handTargetR)
+        {
+            var gj = player.animator != null ? player.animator.GetBoneTransform(HumanBodyBones.Chest) : null;
+            Vector3 o = gj != null ? gj.position : p + Vector3.up * 1.35f;
+            Vector3 d = HarkDrejtimi.sqrMagnitude > 0.01f ? HarkDrejtimi.normalized : fwd;
+            Vector3 djathtas = Vector3.Cross(Vector3.up, d).normalized;
+            handTargetL.position = o + d * 0.6f + Vector3.up * 0.05f - djathtas * 0.06f;
+            handTargetR.position = o + d * 0.12f + Vector3.up * 0.08f + djathtas * 0.08f;
+            levizur = true;
+            hw = HarkW;
+            lw = Mathf.Max(lw, 0.9f * HarkW);
+        }
+        else if (levizur)
+        {
+            if (handTargetL) handTargetL.localPosition = tlLok;
+            if (handTargetR) handTargetR.localPosition = trLok;
+            levizur = false;
+        }
+        wLook = Mathf.MoveTowards(wLook, lw, dt * (hark ? 10f : player.NeSalto ? 12f : 3f));   // gjatë saltos koka s'kthehet
+        wHands = Mathf.MoveTowards(wHands, hw, dt * (hark || levizur ? 12f : 4f));
         if (headAim) headAim.weight = wLook;
         if (neckAim) neckAim.weight = wLook * 0.5f;
         if (handL) handL.weight = wHands;

@@ -68,7 +68,7 @@ public class Kulshedra : MonoBehaviour
         if (!luan && !player.IsDead) return;
         Gjurma();
 
-        bool duhet = TempulliZgjohet.On && (TempulliZgjohet.Shkalla >= 2 || NeBoss);
+        bool duhet = TempulliZgjohet.On && (TempulliZgjohet.Shkalla >= 2 || NeBoss) && (NeBoss || Time.time >= trembDeri);   // HARKU: i trembur largohet
         if (duhet && (!ndjek || largohet) && !player.IsDead) Shfaq();
         else if (!duhet && ndjek && !largohet) largohet = true;   // cikli rifilloi ose boss-i: largohet
         if (!ndjek) return;
@@ -389,6 +389,11 @@ public class Kulshedra : MonoBehaviour
 
     // Faza 6: statuja e rrëzimi e goditi (koka dridhet dhe ulërin)
     public void Goditu() { goditurKoha = Time.time; Luaj(klipUlerima, 1f); }
+    // HARKU I DIELLIT: shigjeta e tremb (largohet dhe kthehet pas s sekondash); caku i shigjetës dhe a shihet në ekran
+    float trembDeri = -1f;
+    public void Trembet(float s) { trembDeri = Time.time + s; }
+    public Vector3 KokaPoz => koka != null ? koka.position : (player != null ? player.transform.position + player.Forward * 12f + Vector3.up * 6f : Vector3.zero);
+    public bool Dukshem => ndjek && !largohet && paraK > 0.6f && trupi != null && trupi.gameObject.activeSelf;
     float goditurKoha = -100f, paraK;
 
     void Zjarri_Nis()

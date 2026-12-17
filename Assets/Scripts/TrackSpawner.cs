@@ -611,6 +611,10 @@ public partial class TrackSpawner : MonoBehaviour
         keepOutSide = 0; keepOutZ = float.MaxValue;
         Advance(t.gameObject, L);
 
+        // HARKU I DIELLIT: copë harku në fillim të segmentit (pas bashkimit të mesh-eve, që të rrotullohet)
+        if (!safe && HarkuDiellit.DuhetCope(profiliGjenerimit == V.Profili.ERrezikshme, profiliGjenerimit == V.Profili.Sekrete))
+            HarkuDiellit.KrijoCope(t, new Vector3(Random.Range(-1, 2) * laneWidth, 1.4f, L * 0.12f));
+
         // fuqi në një segment pa pengesa (pas bashkimit të mesh-eve, që të rrotullohet)
         if (rows.Count == 0 && !safe && sincePower >= 6 && Prog > 120f && Random.value < 0.6f)
         {

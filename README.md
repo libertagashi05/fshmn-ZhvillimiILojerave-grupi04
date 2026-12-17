@@ -69,6 +69,13 @@ Pas boss-it cikli rifillon nga shkalla 1, më i vështirë. Gjithashtu:
 Vlerat (distancat, kohët, shpejtësitë, bonuset) janë te `Assets/Resources/ZgjimiCilesimet.asset`.
 Kodi i ri është te `Assets/Scripts/Zgjimi/`. Si kthehet loja si më parë: shih `KTHIMI.md`.
 
+## Harku i Diellit
+Armë e lashtë kundër Dragoit (pjesë e çelësit **Dragoi**):
+- Gjatë vrapit dalin **3 copa harku** që ndriçojnë (më shpesh në rrugën e rrezikshme dhe në atë sekrete); merren duke kaluar mbi to.
+- Me 3 copa, kur Dragoi shihet: **Q** ose butoni me hark (djathtas në ekran) → Arta nxjerr harkun, e tend dhe gjuan një shigjetë drite.
+- Gjatë ndjekjes Dragoi **trembet dhe largohet për 20 s**; gjatë boss-it goditja vlen sa një statujë e rrëzuar.
+- Kodi: `Assets/Scripts/Zgjimi/HarkuDiellit.cs` (poza me IK te `ArtaRig.cs`).
+
 ## Identiteti i ri (Faza 8)
 Profesori vërejti që pamja i ngjante shumë Temple Run 2 për ta hostuar lojën. Me çelësin **Identiteti i ri** (Cilësimet (test)):
 

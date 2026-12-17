@@ -97,7 +97,7 @@ public class MatesiFuqise : MonoBehaviour
         if (tapFrame == Time.frameCount) return false;   // prekja dhe miu i simuluar në të njëjtin frame: numërohet një herë
         tapFrame = Time.frameCount;
         var g = new Vector2(p.x, Screen.height - p.y);
-        if (GameManager.PauzaRect.Contains(g)) return false;   // prekja e butonit të pauzës
+        if (GameManager.PauzaRect.Contains(g) || HarkuDiellit.ButoniRect.Contains(g)) return false;   // HARKU: butoni i harkut   // prekja e butonit të pauzës
         if (emblema.Contains(g)) { tapFundit = -10f; return true; }
         float dpi = Screen.dpi > 0f ? Screen.dpi : 160f;
         bool dyfish = Time.unscaledTime - tapFundit < 0.35f && (p - tapVendi).magnitude < dpi * 0.6f;
