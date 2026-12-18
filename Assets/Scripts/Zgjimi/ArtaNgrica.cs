@@ -42,12 +42,170 @@ public class ArtaNgrica : MonoBehaviour
             for (int i = 0; i < mats.Length; i++) Ngrij(mats[i]);
             r.materials = mats;
         }
+        Vish();
         if (player.sparkle != null)
         {
             kristalet = Instantiate(player.sparkle);
             var main = kristalet.main; main.simulationSpace = ParticleSystemSimulationSpace.World;
         }
         Shperthim(60);
+    }
+
+    // ---------------- rrobat e dimrit ----------------
+    // Pjesë të thjeshta (cilindra, sfera) të lidhura me kockat (Humanoid): secila ndjek kockën e vet, ndaj lëviz me animacionin.
+    // Përmasat sipas gjerësisë së supeve të Artës. Pallto e bardhë me buzë gëzofi, pantallona blu të çelëta, shall,
+    // kapelë leshi me xhufkë dhe dorashka.
+    Material mPallto, mGezof, mPantallona, mShall;
+    float shk = 1f;
+    Vector3 djathtas, lart, perpara;
+
+    void Vish()
+    {
+        var a = player.animator;
+        if (a == null || !a.isHuman) return;
+        Transform B(HumanBodyBones b) => a.GetBoneTransform(b);
+        var supL = B(HumanBodyBones.LeftUpperArm); var supD = B(HumanBodyBones.RightUpperArm);
+        var ijet = B(HumanBodyBones.Hips); var shpina = B(HumanBodyBones.Spine); var gjoksi = B(HumanBodyBones.Chest);
+        var gjoksi2 = B(HumanBodyBones.UpperChest); var qafa = B(HumanBodyBones.Neck); var koka = B(HumanBodyBones.Head);
+        if (supL == null || supD == null || ijet == null || shpina == null || koka == null) return;
+        var bazaMat = PlayerMaterial();
+        mPallto = Mat(bazaMat, new Color(0.93f, 0.96f, 1f), 0.25f);
+        mGezof = Mat(bazaMat, new Color(1f, 1f, 1f), 0.05f);
+        mPantallona = Mat(bazaMat, new Color(0.62f, 0.74f, 0.9f), 0.2f);
+        mShall = Mat(bazaMat, new Color(0.38f, 0.66f, 0.95f), 0.15f);
+
+        djathtas = (supD.position - supL.position).normalized;
+        lart = ((qafa != null ? qafa.position : koka.position) - ijet.position).normalized;
+        perpara = Vector3.Cross(djathtas, lart).normalized;
+        shk = Vector3.Distance(supL.position, supD.position) / 0.3f;
+
+        // trupi i palltos
+        var siper = gjoksi2 != null ? gjoksi2 : gjoksi;
+        Segment(ijet, ijet.position - lart * 0.3f * shk, ijet.position, 0.21f, 0.16f, mPallto, 0f);          // fundi i palltos (mbi kofshë)
+        Segment(ijet, ijet.position, shpina.position, 0.19f, 0.14f, mPallto);
+        if (gjoksi != null) Segment(shpina, shpina.position, gjoksi.position, 0.19f, 0.17f, mPallto);
+        if (siper != null && qafa != null) Segment(siper, siper.position, qafa.position, 0.21f, 0.2f, mPallto);   // më e thellë: gjoksi s'del jashtë
+        if (gjoksi != null) Segment(gjoksi, gjoksi.position - lart * 0.02f * shk, siper != null ? siper.position : gjoksi.position + lart * 0.12f * shk, 0.2f, 0.2f, mPallto);
+        Unaze(ijet, ijet.position - lart * 0.3f * shk, lart, 0.22f, 0.17f, 0.05f, mGezof);                    // gëzof poshtë
+        foreach (var s in new[] { supL, supD }) Sfere(s, s.position, 0.1f, mPallto);                          // supet
+        // krahët
+        Krahu(B(HumanBodyBones.LeftUpperArm), B(HumanBodyBones.LeftLowerArm), B(HumanBodyBones.LeftHand));
+        Krahu(B(HumanBodyBones.RightUpperArm), B(HumanBodyBones.RightLowerArm), B(HumanBodyBones.RightHand));
+        // këmbët
+        Kemba(B(HumanBodyBones.LeftUpperLeg), B(HumanBodyBones.LeftLowerLeg), B(HumanBodyBones.LeftFoot));
+        Kemba(B(HumanBodyBones.RightUpperLeg), B(HumanBodyBones.RightLowerLeg), B(HumanBodyBones.RightFoot));
+        // shalli
+        if (qafa != null)
+        {
+            Vector3 dq = (koka.position - qafa.position).normalized;
+            Unaze(qafa, qafa.position + dq * 0.02f * shk, dq, 0.095f, 0.09f, 0.1f, mShall);
+            if (gjoksi != null)
+            {
+                var bishti = Pjese(PrimitiveType.Cube, gjoksi, mShall);
+                bishti.position = qafa.position + perpara * 0.12f * shk + djathtas * 0.05f * shk - lart * 0.14f * shk;
+                bishti.rotation = Quaternion.LookRotation(perpara, lart);
+                bishti.localScale = Vector3.one; bishti.SetParent(null, true);
+                bishti.localScale = new Vector3(0.07f, 0.3f, 0.025f) * shk; bishti.SetParent(gjoksi, true);
+            }
+        }
+        // kapela e leshit me buzë gëzofi dhe xhufkë
+        Vector3 k0 = koka.position + lart * 0.17f * shk;   // mbi ballë, sytë mbeten të dukshëm
+        var kapela = Sfere(koka, k0, 0.115f, mShall);
+        kapela.localScale = Vector3.Scale(kapela.localScale, new Vector3(1.05f, 0.85f, 1.1f));
+        Unaze(koka, koka.position + lart * 0.13f * shk, lart, 0.118f, 0.125f, 0.045f, mGezof);
+        Sfere(koka, koka.position + lart * 0.28f * shk, 0.045f, mGezof);
+    }
+
+    void Krahu(Transform sup, Transform berryl, Transform dora)
+    {
+        if (sup == null || berryl == null || dora == null) return;
+        Segment(sup, sup.position, berryl.position, 0.075f, 0.075f, mPallto);
+        Segment(berryl, berryl.position, dora.position, 0.065f, 0.065f, mPallto);
+        Vector3 d = (dora.position - berryl.position).normalized;
+        Unaze(berryl, dora.position - d * 0.02f * shk, d, 0.07f, 0.07f, 0.05f, mGezof);                       // gëzof te kyçi
+        Sfere(dora, dora.position + d * 0.06f * shk, 0.055f, mShall);                                         // dorashka
+    }
+
+    void Kemba(Transform kofsha, Transform gjuri, Transform kemba)
+    {
+        if (kofsha == null || gjuri == null || kemba == null) return;
+        Segment(kofsha, kofsha.position, gjuri.position, 0.105f, 0.105f, mPantallona);
+        Segment(gjuri, gjuri.position, kemba.position, 0.08f, 0.08f, mPantallona);
+        Vector3 d = (kemba.position - gjuri.position).normalized;
+        Unaze(gjuri, kemba.position - d * 0.06f * shk, d, 0.095f, 0.095f, 0.07f, mGezof);                    // gëzof mbi këpucë
+    }
+
+    // cilindër nga p0 te p1 (prind: kocka), me seksion eliptik rx (majtas-djathtas) × rz (para-pas)
+    Transform Segment(Transform kocka, Vector3 p0, Vector3 p1, float rx, float rz, Material m, float zgjatja = 0.04f)
+    {
+        Vector3 d = p1 - p0; float l = d.magnitude;
+        if (l < 1e-4f) return null;
+        d /= l;
+        var t = Pjese(PrimitiveType.Cylinder, null, m);
+        Vector3 f = Vector3.Cross(djathtas, d); if (f.sqrMagnitude < 1e-4f) f = perpara;
+        t.position = (p0 + p1) * 0.5f;
+        t.rotation = Quaternion.LookRotation(f.normalized, d);
+        t.localScale = new Vector3(rx * 2f * shk, l * 0.5f + zgjatja * shk, rz * 2f * shk);
+        t.SetParent(kocka, true);
+        return t;
+    }
+
+    Transform Unaze(Transform kocka, Vector3 qendra, Vector3 boshti, float rx, float rz, float h, Material m)
+    {
+        var t = Pjese(PrimitiveType.Cylinder, null, m);
+        Vector3 f = Vector3.Cross(djathtas, boshti); if (f.sqrMagnitude < 1e-4f) f = perpara;
+        t.position = qendra;
+        t.rotation = Quaternion.LookRotation(f.normalized, boshti);
+        t.localScale = new Vector3(rx * 2f * shk, h * 0.5f * shk, rz * 2f * shk);
+        t.SetParent(kocka, true);
+        return t;
+    }
+
+    Transform Sfere(Transform kocka, Vector3 qendra, float r, Material m)
+    {
+        var t = Pjese(PrimitiveType.Sphere, null, m);
+        t.position = qendra; t.rotation = Quaternion.LookRotation(perpara, lart);
+        t.localScale = Vector3.one * r * 2f * shk;
+        t.SetParent(kocka, true);
+        return t;
+    }
+
+    static Transform Pjese(PrimitiveType lloji, Transform prind, Material m)
+    {
+        var g = GameObject.CreatePrimitive(lloji);
+        g.name = "Ngrica_" + lloji;
+        Destroy(g.GetComponent<Collider>());
+        var r = g.GetComponent<Renderer>(); r.sharedMaterial = m;
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+        if (prind != null) g.transform.SetParent(prind, false);
+        return g.transform;
+    }
+
+    Material PlayerMaterial()
+    {
+        foreach (var r in player.animator.GetComponentsInChildren<Renderer>(true))
+            if (r.sharedMaterial != null && r.sharedMaterial.HasProperty("_BaseColor")) return r.sharedMaterial;
+        return null;
+    }
+
+    static Material Mat(Material baza, Color c, float lemimi)
+    {
+        var m = baza != null ? new Material(baza) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
+        m.name = "Ngrica_Rroba";
+        foreach (var tex in new[] { "_BaseMap", "_MainTex", "_BumpMap", "_MetallicGlossMap", "_EmissionMap", "_OcclusionMap" })
+            if (m.HasProperty(tex)) m.SetTexture(tex, null);
+        m.DisableKeyword("_NORMALMAP"); m.DisableKeyword("_METALLICSPECGLOSSMAP"); m.DisableKeyword("_OCCLUSIONMAP"); m.DisableKeyword("_EMISSION");
+        m.DisableKeyword("_ALPHATEST_ON"); m.DisableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        if (m.HasProperty("_Surface")) m.SetFloat("_Surface", 0f);
+        if (m.HasProperty("_ZWrite")) m.SetFloat("_ZWrite", 1f);
+        if (m.HasProperty("_SrcBlend")) m.SetFloat("_SrcBlend", 1f);
+        if (m.HasProperty("_DstBlend")) m.SetFloat("_DstBlend", 0f);
+        m.SetOverrideTag("RenderType", "Opaque"); m.renderQueue = 2000;
+        if (m.HasProperty("_Cutoff")) m.SetFloat("_Cutoff", 0f);
+        if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+        if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", lemimi);
+        if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
+        return m;
     }
 
     // sa e bardhë bëhet pjesa (0 = si ishte, 1 = krejt e bardhë) dhe ngjyra e ftohtë
