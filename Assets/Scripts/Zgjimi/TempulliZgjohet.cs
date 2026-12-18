@@ -19,6 +19,14 @@ public class TempulliZgjohet : MonoBehaviour
 
     static readonly string[] Titujt = { "", "TEMPULLI ZGJOHET…", "DRAGOI ZGJOHET…", "ZEMËRIMI I TEMPULLIT!" };
     static readonly string[] Nentitujt = { "", "Urat shemben, statujat shohin", "Mos u pengo: ai të ndjek", "Dragoi del përpara" };
+    // BOTËT: titujt e shkallëve 2 dhe 3 sipas botës (Dragoi vetëm në Vullkan, qentë në Prishtinë)
+    static readonly string[] TitujtQytet = { "", "QYTETI ZGJOHET…", "QENTË U TËRBUAN…", "KAOS NË RRUGË!" };
+    static readonly string[] NentitujtQytet = { "", "Kujdes nga rruga", "Ata hedhin berllog në rrugë", "Mos u ndal!" };
+    static readonly string[] NentitujtTjeter = { "", "Urat shemben, statujat shohin", "Statujat zemërohen", "Mos u ndal!" };
+    static string Titulli(int s) => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Bota_Prishtina" ? TitujtQytet[s]
+        : Kulshedra.NeKeteBote || s != 2 ? Titujt[s] : "TEMPULLI SHQETËSOHET…";
+    static string Nentitulli(int s) => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Bota_Prishtina" ? NentitujtQytet[s]
+        : Kulshedra.NeKeteBote ? Nentitujt[s] : NentitujtTjeter[s];
 
     float tekstKoha = -100f; int tekstShkalla;
     GUIStyle stTitulli, stNentitulli;
@@ -131,9 +139,9 @@ public class TempulliZgjohet : MonoBehaviour
         float a = Mathf.Clamp01(k / 0.08f) * (1f - Mathf.Clamp01((k - 0.7f) / 0.3f));
         stTitulli.fontSize = Mathf.RoundToInt(54 * s * (1f + 0.15f * (1f - Mathf.Clamp01(k / 0.2f))));
         stTitulli.normal.textColor = new Color(1f, 0.42f, 0.25f);
-        HudStili.Tekst(new Rect(0, H * 0.36f - 40 * s, W, 80 * s), Titujt[tekstShkalla], stTitulli, s, a);
+        HudStili.Tekst(new Rect(0, H * 0.36f - 40 * s, W, 80 * s), Titulli(tekstShkalla), stTitulli, s, a);
         stNentitulli.fontSize = Mathf.RoundToInt(24 * s);
         stNentitulli.normal.textColor = new Color(1f, 0.9f, 0.75f);
-        HudStili.Tekst(new Rect(0, H * 0.36f + 36 * s, W, 40 * s), Nentitujt[tekstShkalla], stNentitulli, s, a);
+        HudStili.Tekst(new Rect(0, H * 0.36f + 36 * s, W, 40 * s), Nentitulli(tekstShkalla), stNentitulli, s, a);
     }
 }

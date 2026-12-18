@@ -15,7 +15,7 @@ public class Chaser : MonoBehaviour
 
     void Start()
     {
-        if (Qente.On)
+        if (Qente.NeKeteBote)
         {
             transform.localScale = Vector3.one * 0.7f;
             qente = Qente.Nderto(transform, stone);

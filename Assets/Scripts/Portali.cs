@@ -295,7 +295,8 @@ public class KalimiPortalit : MonoBehaviour
                 if (stiliV == null) stiliV = new GUIStyle(stili) { fontStyle = FontStyle.Normal };   // stil më vete: pa rindërtim fonti
                 stiliV.fontSize = Mathf.RoundToInt(26 * s);
                 stiliV.normal.textColor = Color.white;
-                GUI.Label(new Rect(0, Screen.height * 0.4f + 80 * s, Screen.width, 40 * s), "Bëhu gati…", stiliV);
+                GUI.Label(new Rect(0, Screen.height * 0.4f + 80 * s, Screen.width, 40 * s),
+                    Udhetimi.Botet[bota].skena == "Bota_Prishtina" && Qente.On ? "Jemi në rrugët e Prishtinës… kujdes prej qenve endacakë!" : "Bëhu gati…", stiliV);   // BOTËT
             }
         }
         GUI.color = old;

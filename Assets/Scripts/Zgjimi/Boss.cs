@@ -41,7 +41,7 @@ public class Boss : MonoBehaviour
     void Update()
     {
         if (player == null) return;
-        if (!On || !Kulshedra.On || Kulshedra.I == null)
+        if (!On || !Kulshedra.On || Kulshedra.I == null || !Kulshedra.NeKeteBote)   // BOTËT: boss-i vetëm në Vullkan
         {
             if (aktiv) Perfundo(false);
             return;

@@ -7,6 +7,8 @@ using UnityEngine;
 public class Qente
 {
     public static bool On => ZgjimiCilesimet.Ndezur(ZgjimiCilesimet.Celesi.Qente);
+    // BOTËT: qentë ndjekin vetëm në Prishtinë; tempulli ka rojtarin prej guri
+    public static bool NeKeteBote => On && UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Bota_Prishtina";
 
     class Qen
     {

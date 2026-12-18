@@ -13,6 +13,8 @@ public class Kulshedra : MonoBehaviour
     public PlayerController player;
 
     public static bool On => ZgjimiCilesimet.Ndezur(ZgjimiCilesimet.Celesi.Kulshedra);
+    // BOTËT: Dragoi (dhe boss-i i tij) del vetëm në Vullkan
+    public static bool NeKeteBote => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Bota_Vullkani";
     static ZgjimiCilesimet C => ZgjimiCilesimet.I;
 
     // a është Kulshedra në ndjekje (PlayerController e pyet për pengimin e dytë)
@@ -68,7 +70,7 @@ public class Kulshedra : MonoBehaviour
         if (!luan && !player.IsDead) return;
         Gjurma();
 
-        bool duhet = TempulliZgjohet.On && (TempulliZgjohet.Shkalla >= 2 || NeBoss) && (NeBoss || Time.time >= trembDeri);   // HARKU: i trembur largohet
+        bool duhet = NeKeteBote && TempulliZgjohet.On && (TempulliZgjohet.Shkalla >= 2 || NeBoss) && (NeBoss || Time.time >= trembDeri);   // HARKU: i trembur largohet
         if (duhet && (!ndjek || largohet) && !player.IsDead) Shfaq();
         else if (!duhet && ndjek && !largohet) largohet = true;   // cikli rifilloi ose boss-i: largohet
         if (!ndjek) return;
