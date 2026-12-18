@@ -11,6 +11,7 @@ public partial class TrackSpawner
     [System.NonSerialized] public bool qytet;   // nga tema e botës (BotaAplikuesi)
     Material qBeton, qBetonErret, qXham, qToka, qBari, qBardhe, qRrjeta, qLlamba, qKioska, qKoshi, qDru, qGjethe;
     Material[] qFasadat;
+    Material qVija, qQesja, qKartoni, qGoma, qReklama, qVerdhe, qZeze;
     int qBiblioteka = 3;   // segmenti i parë me bibliotekë
 
     void QytetiPergatit()
@@ -34,6 +35,13 @@ public partial class TrackSpawner
             QM("Fasada_Terrakote", new Color(0.78f, 0.5f, 0.4f), 0.15f),
             QM("Fasada_Blu", new Color(0.55f, 0.66f, 0.78f), 0.15f),
         };
+        qVija = QM("Vija", new Color(0.92f, 0.92f, 0.88f), 0.2f);
+        qQesja = QM("Qesja", new Color(0.06f, 0.06f, 0.07f), 0.75f);
+        qKartoni = QM("Kartoni", new Color(0.62f, 0.47f, 0.3f), 0.05f);
+        qGoma = QM("Goma", new Color(0.08f, 0.08f, 0.08f), 0.2f);
+        qReklama = QM("Reklama", new Color(0.16f, 0.36f, 0.72f), 0.4f);
+        qVerdhe = QM("Verdhe", new Color(0.95f, 0.78f, 0.12f), 0.3f);
+        qZeze = QM("Zeze", new Color(0.05f, 0.05f, 0.05f), 0.3f);
         var b = glow != null ? glow : gold;
         qLlamba = b != null ? new Material(b) { name = "Qyteti_Llamba" } : QM("Llamba", Color.white, 0.5f);
         if (qLlamba.HasProperty("_BaseColor")) qLlamba.SetColor("_BaseColor", new Color(1f, 0.92f, 0.75f));
@@ -54,6 +62,109 @@ public partial class TrackSpawner
         if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metal);
         if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", Color.black);
         return m;
+    }
+
+    // ---------------- materialet e rrugës: asfalt, trotuar, beton (në vend të gurit të tempullit) ----------------
+    void QytetiMaterialet()
+    {
+        QytetiPergatit();
+        var asfalt = QM("Asfalti", new Color(0.2f, 0.2f, 0.22f), 0.25f);
+        deck = asfalt; deckVariants = new[] { asfalt };
+        carved = QM("Trotuari", new Color(0.64f, 0.63f, 0.6f), 0.1f);
+        wall = qBeton; stoneDark = qBetonErret; roof = qBetonErret;
+    }
+
+    // vijat e bardha të ndërprera mes korsive
+    void VijatRruges(Transform t, float z0, float z1)
+    {
+        for (int s = -1; s <= 1; s += 2)
+            for (float z = Mathf.Ceil(z0 / 5f) * 5f + 0.5f; z < z1 - 1f; z += 5f)
+                Block(t, "Vija_Rruges", new Vector3(s * laneWidth * 0.5f, 0.006f, z + 1f), new Vector3(0.14f, 0.012f, 2f), qVija, false);
+    }
+
+    // trotuari: bordurë betoni me kapak më të çelët; shtylla ndriçimi çdo ~18 m (pa shtyllat e gdhendura të tempullit)
+    void TrotuariQytet(Transform t, float x, float z0, float z1)
+    {
+        float len = z1 - z0, zc = (z0 + z1) / 2;
+        Block(t, "Bordura", new Vector3(x, 0.32f, zc), new Vector3(0.7f, 0.64f, len), carved, true);
+        Block(t, "Bordura_Kapak", new Vector3(x, 0.68f, zc), new Vector3(0.9f, 0.1f, len), qBeton, false);
+        Block(t, "Bordura_Buza", new Vector3(x - Mathf.Sign(x) * 0.36f, 0.02f, zc), new Vector3(0.06f, 0.04f, len), qVija, false);
+        for (float z = Mathf.Ceil((z0 + 1f) / 6f) * 6f; z < z1 - 0.8f; z += 6f)
+        {
+            int k = Mathf.RoundToInt(z / 6f) + count * 4;
+            if ((k + (x < 0 ? 0 : 1)) % 3 == 0) LlambaRruge(t, new Vector3(x, 0.74f, z));
+        }
+    }
+
+    // ---------------- pengesat e qytetit: e njëjta hitbox, pamje tjetër (berllogje, kontejnerë, tabela) ----------------
+    // kërce: grumbull berllogu mbi rrugë (qese, kartona, gomë)
+    void GrumbullBerllogu(Transform t, float z)
+    {
+        float w = Wd - 1f;
+        for (float x = -w * 0.5f; x <= w * 0.5f; x += Random.Range(0.55f, 0.8f))
+        {
+            float r = Random.Range(0.45f, 0.7f);
+            if (Random.value < 0.65f)
+                Prim(PrimitiveType.Sphere, t, "Berllog_Qesja", new Vector3(x, r * 0.42f, z + Random.Range(-0.2f, 0.2f)), new Vector3(r, r * 0.85f, r), qQesja, false);
+            else
+            {
+                var k = Block(t, "Berllog_Kartoni", new Vector3(x, 0.25f, z + Random.Range(-0.2f, 0.2f)), new Vector3(0.5f, 0.5f, 0.45f), qKartoni, false);
+                k.transform.localRotation = Quaternion.Euler(0f, Random.Range(-30f, 30f), Random.Range(-10f, 10f));
+            }
+        }
+        var goma = Prim(PrimitiveType.Cylinder, t, "Berllog_Goma", new Vector3(Random.Range(-1.5f, 1.5f), 0.55f, z + 0.1f), new Vector3(0.7f, 0.1f, 0.7f), qGoma, false);
+        goma.transform.localRotation = Quaternion.Euler(70f, Random.Range(0f, 180f), 0f);
+    }
+
+    // rrëshqit: tabelë reklame e rrëzuar, e varur mes dy trotuareve
+    void TabelaERrezuar(Transform t, float z)
+    {
+        float yaw = Random.Range(-5f, 5f);
+        var tab = Block(t, "Tabela", new Vector3(0, 2.1f, z), new Vector3(Wd - 0.4f, 1.6f, 0.18f), qReklama, false);
+        tab.transform.localRotation = Quaternion.Euler(0f, yaw, Random.Range(-3f, 3f));
+        var vija = Block(t, "Tabela_Vija", new Vector3(0, 2.1f, z - 0.1f), new Vector3(Wd - 1.4f, 0.35f, 0.02f), qVija, false);
+        vija.transform.localRotation = tab.transform.localRotation;
+        Block(t, "Tabela_Korniza", new Vector3(0, 2.95f, z), new Vector3(Wd - 0.3f, 0.12f, 0.24f), qBetonErret, false).transform.localRotation = tab.transform.localRotation;
+        Block(t, "Tabela_Korniza", new Vector3(0, 1.25f, z), new Vector3(Wd - 0.3f, 0.12f, 0.24f), qBetonErret, false).transform.localRotation = tab.transform.localRotation;
+        for (int s = -1; s <= 1; s += 2)
+            Block(t, "Tabela_Shtylla", new Vector3(s * (H + 0.25f), 1.6f, z), new Vector3(0.16f, 2.4f, 0.16f), qBetonErret, false);
+    }
+
+    // rrëshqit: barrierë punimesh, e verdhë me vija të zeza
+    void BarrieraPunimesh(Transform t, float z)
+    {
+        var beam = Block(t, "Porta", new Vector3(0, 2.0f, z), new Vector3(Wd - 0.6f, 1.8f, 0.7f), qVerdhe, true);
+        KontrolletEReja.Pengese(beam);
+        Theks(t, new Vector3(0, 1.16f, z - 0.37f), new Vector3(Wd - 0.6f, 0.12f, 0.05f));
+        for (float x = -(Wd - 0.6f) * 0.5f + 0.4f; x < (Wd - 0.6f) * 0.5f - 0.2f; x += 0.9f)
+        {
+            var v = Block(t, "Porta_Vija", new Vector3(x, 2.0f, z - 0.36f), new Vector3(0.28f, 2.0f, 0.02f), qZeze, false);
+            v.transform.localRotation = Quaternion.Euler(0f, 0f, 40f);
+        }
+        Block(t, "Porta_Kapak", new Vector3(0, 2.98f, z), new Vector3(Wd + 0.2f, 0.16f, 0.95f), qBeton, false);
+        for (int s = -1; s <= 1; s += 2)
+        {
+            var p = Block(t, "Porta_Shtylla", new Vector3(s * (H - 0.35f), 1.45f, z), new Vector3(0.6f, 2.9f, 0.8f), qBeton, true);
+            KontrolletEReja.Pengese(p);
+        }
+    }
+
+    // korsi e bllokuar: kontejner mbeturinash i gjelbër, i mbushur plot (qese mbi të)
+    void Kontejner(Transform t, float x, float z)
+    {
+        float bw = laneWidth * 0.85f;
+        var b = Block(t, "Blloku", new Vector3(x, 1.2f, z), new Vector3(bw, 2.4f, 1.2f), qKoshi, true);
+        KontrolletEReja.Pengese(b);
+        b.GetComponent<MeshRenderer>().enabled = false;   // hitbox-i; pamja më poshtë
+        Theks(t, new Vector3(x, 2.34f, z - 0.66f), new Vector3(bw, 0.08f, 0.05f));
+        Block(t, "Kontejneri", new Vector3(x, 0.85f, z), new Vector3(bw, 1.5f, 1.2f), qKoshi, false);
+        Block(t, "Kontejneri_Buza", new Vector3(x, 1.62f, z), new Vector3(bw + 0.1f, 0.1f, 1.3f), qBetonErret, false);
+        var kap = Block(t, "Kontejneri_Kapaku", new Vector3(x, 1.9f, z + 0.5f), new Vector3(bw, 0.06f, 0.9f), qBetonErret, false);
+        kap.transform.localRotation = Quaternion.Euler(-55f, 0f, 0f);
+        for (int i = 0; i < 4; i++)
+            Prim(PrimitiveType.Sphere, t, "Kontejneri_Qesja", new Vector3(x + Random.Range(-bw * 0.3f, bw * 0.3f), 1.85f + Random.Range(0f, 0.35f), z + Random.Range(-0.35f, 0.25f)), Vector3.one * Random.Range(0.5f, 0.7f), qQesja, false);
+        for (int s = -1; s <= 1; s += 2)
+            Prim(PrimitiveType.Cylinder, t, "Kontejneri_Rrota", new Vector3(x + s * bw * 0.35f, 0.08f, z - 0.45f), new Vector3(0.18f, 0.04f, 0.18f), qGoma, false).transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
     }
 
     // ---------------- pamja e qytetit (në vend të portave, kullave dhe natyrës) ----------------

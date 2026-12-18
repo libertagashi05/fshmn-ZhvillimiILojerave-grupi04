@@ -69,7 +69,10 @@ public class Chaser : MonoBehaviour
 
         if (!player.IsDead)
         {
-            trail.Add((player.transform.position, player.Distance));
+            // QENTË: gjurma në lartësinë e tokës (qentë s'kërcejnë bashkë me Artën)
+            var pp = player.transform.position;
+            if (qente != null) pp.y = player.GroundY;
+            trail.Add((pp, player.Distance));
             // hiq pikat e vjetra me grupe (RemoveAt(0) zhvendoste 600 elemente në çdo frame)
             if (trail.Count > 700) trail.RemoveRange(0, 100);
             // pas një pengimi rojtari afrohet (si në Temple Run), pastaj mbetet sërish pas

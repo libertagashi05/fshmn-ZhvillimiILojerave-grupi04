@@ -387,6 +387,7 @@ public partial class TrackSpawner : MonoBehaviour
         if (vagon) laneWidth = 0.01f;   // vagoni: monedhat dhe fuqitë në mes të shinave
         if (player != null) { player.laneWidth = laneWidth; player.maxLateral = vagon ? 0.05f : H - 0.6f; }
         SinkronizoModelin();
+        if (qytet) QytetiMaterialet();   // PRISHTINA: asfalt, trotuar, beton
         deckCur = deck;
         if (dimer) Dimri.Pergatit(this);
         if (nature != null)
@@ -1039,6 +1040,7 @@ public partial class TrackSpawner : MonoBehaviour
         var o = Block(t, "Porta_Trungu", new Vector3(0, 2.05f, z), new Vector3(Wd - 0.6f, 1.9f, 1.8f), null, true);
         KontrolletEReja.Pengese(o);   // ZGJIMI: hitbox më i vogël se pamja (çelësi fikur = AddComponent<Obstacle>)
         o.GetComponent<MeshRenderer>().enabled = false;
+        if (qytet) { Theks(t, new Vector3(0, 1.1f, z), new Vector3(Wd - 0.6f, 0.08f, 0.5f)); TabelaERrezuar(t, z); return; }   // PRISHTINA
         var mat = barkTex != null ? barkTex : bark;
         float yaw = Random.Range(-8f, 8f);
         var trunk = Prim(PrimitiveType.Cylinder, t, "Trungu_Rene", new Vector3(0, 2.15f, z), new Vector3(2.0f, 8f, 2.0f), mat, false);
@@ -1110,6 +1112,7 @@ public partial class TrackSpawner : MonoBehaviour
         float zc = (z0 + z1) / 2;
         Block(t, "Shtegu", new Vector3(0, -0.7f, zc), new Vector3(Wd, 1.4f, len), deckCur, true);
         Block(t, "Brezi", new Vector3(0, -1.75f, zc), new Vector3(Wd + 0.7f, 0.7f, len), carved, false);
+        if (qytet) VijatRruges(t, z0, z1);   // PRISHTINA: vijat e korsive
         Curb(t, -(H + 0.25f), z0, z1);
         Curb(t, H + 0.25f, z0, z1);
         if (vagon) Shinat(t, z0, z1);
@@ -1118,6 +1121,7 @@ public partial class TrackSpawner : MonoBehaviour
 
     void Curb(Transform t, float x, float z0, float z1)
     {
+        if (qytet) { TrotuariQytet(t, x, z0, z1); return; }   // PRISHTINA: trotuar betoni me shtylla ndriçimi
         float len = z1 - z0, zc = (z0 + z1) / 2;
         Block(t, "Bordura", new Vector3(x, 0.32f, zc), new Vector3(0.7f, 0.64f, len), carved, true);
         Block(t, "Bordura_Kapak", new Vector3(x, 0.7f, zc), new Vector3(0.86f, 0.14f, len), deckCur, false);
@@ -1183,6 +1187,7 @@ public partial class TrackSpawner : MonoBehaviour
         // vija mbi rrënjë (kërce mbi të) dhe vija në dysheme para saj
         Theks(t, new Vector3(0, 0.70f, z), new Vector3(Wd - 0.9f, 0.05f, 0.14f));
         Theks(t, new Vector3(0, 0.015f, z - 0.9f), new Vector3(Wd - 0.9f, 0.03f, 0.12f));
+        if (qytet) { GrumbullBerllogu(t, z); return; }   // PRISHTINA: berllog mbi rrugë
         // rrënjë e trashë peme që kalon shtegun, me degëzime
         var log = Prim(PrimitiveType.Cylinder, t, "Rrenja_Trungu", new Vector3(0, 0.36f, z), new Vector3(0.62f, H - 0.12f, 0.62f), barkTex != null ? barkTex : bark, false);
         // pa anim të madh anash: më parë skajet e trungut dilnin përmes murit anësor
@@ -1208,6 +1213,7 @@ public partial class TrackSpawner : MonoBehaviour
 
     void Gate(Transform t, float z)
     {
+        if (qytet) { BarrieraPunimesh(t, z); return; }   // PRISHTINA
         // trau i gdhendur (rrëshqit poshtë tij) mbi dy shtylla guri
         var beam = Block(t, "Porta", new Vector3(0, 2.0f, z), new Vector3(Wd - 0.6f, 1.8f, 0.7f), carved, true);
         KontrolletEReja.Pengese(beam);   // ZGJIMI: hitbox më i vogël se pamja (çelësi fikur = AddComponent<Obstacle>)
@@ -1224,6 +1230,7 @@ public partial class TrackSpawner : MonoBehaviour
 
     void StoneBlock(Transform t, float x, float z)
     {
+        if (qytet) { Kontejner(t, x, z); return; }   // PRISHTINA: kontejner mbeturinash
         float bw = laneWidth * 0.85f;
         var b = Block(t, "Blloku", new Vector3(x, 1.2f, z), new Vector3(bw, 2.4f, 1.2f), wall, true);
         KontrolletEReja.Pengese(b);   // ZGJIMI: hitbox më i vogël se pamja (çelësi fikur = AddComponent<Obstacle>)
