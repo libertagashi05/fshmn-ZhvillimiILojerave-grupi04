@@ -391,7 +391,7 @@ public class GameManager : MonoBehaviour
             GUI.Box(panel, GUIContent.none, panelStyle);
             GUI.Label(new Rect(panel.x, panel.y + 20 * s, panel.width, 80 * s), "TEMPULLI I HUMBUR", title);
             GUI.Label(new Rect(panel.x + 30 * s, panel.y + 105 * s, panel.width - 60 * s, 90 * s),
-                (Qente.On ? "Vrapo nga qentë endacakë dhe mblidh arin e tempullit!" : "Vrapo nga rojtari prej guri dhe mblidh arin e tempullit!")   // QENTË
+                (Qente.On ? "Jemi në rrugët e Prishtinës: kujdes prej qenve endacakë!" : "Vrapo nga rojtari prej guri dhe mblidh arin e tempullit!")   // QENTË
                 + "\n← →  anohu / kthehu     ↑  kërce     ↓  rrëshqit", label);
             GUI.Label(new Rect(panel.x, panel.y + 195 * s, panel.width, 40 * s), "Rekordi: " + best, label);
             if (Button(new Rect(bx, panel.y + 245 * s, bw, bh), "LUAJ")) BeginIntro();

@@ -434,12 +434,12 @@ public class IntroCinematic : MonoBehaviour
             DrawTitle(W * 0.5f, H * 0.2f, s);
             float sub = Window(t, TitleIn + 1.0f, TitleOut, 0.7f);
             Shadowed(new Rect(W * 0.12f, H * 0.2f + 105 * s - (1f - sub) * 8f * s, W * 0.76f, 50 * s),
-                "Thellë në xhungël fle ari i një tempulli të harruar...", textSt, Cream, sub);
+                (Qente.On ? "Jemi në rrugët e Prishtinës..." : "Thellë në xhungël fle ari i një tempulli të harruar..."), textSt, Cream, sub);
 
             float warn = Window(t, RiseStart + 0.1f, 8.3f, 0.5f);
             Vector2 jit = t < RiseEnd ? new Vector2(Mathf.PerlinNoise(shakeSeed, t * 25f) - 0.5f, Mathf.PerlinNoise(shakeSeed + 5f, t * 25f) - 0.5f) * 4f * s : Vector2.zero;
             Shadowed(new Rect(W * 0.12f + jit.x, H * 0.7f + jit.y, W * 0.76f, 50 * s),
-                (Qente.On ? "...por qentë e lagjes të kanë parë!" : "...por rojtari prej guri është zgjuar!"), textSt, new Color(1f, 0.58f, 0.42f), warn);
+                (Qente.On ? "...kujdes prej qenve endacakë!" : "...por rojtari prej guri është zgjuar!"), textSt, new Color(1f, 0.58f, 0.42f), warn);
 
             DrawRun(Mathf.InverseLerp(T - 0.55f, T - 0.2f, t), 0f, s, W, H);
 
