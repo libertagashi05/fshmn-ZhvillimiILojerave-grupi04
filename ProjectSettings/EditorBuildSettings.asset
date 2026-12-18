@@ -26,5 +26,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Bota_Dimri.unity
     guid: 76dab373553266f4e8744a2f2ca59bb2
+  - enabled: 1
+    path: Assets/Scenes/Bota_Prishtina.unity
+    guid: 746946ac863e07f4d8299793c17048dc
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

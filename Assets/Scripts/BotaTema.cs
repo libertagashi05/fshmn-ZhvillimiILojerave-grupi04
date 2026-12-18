@@ -77,4 +77,6 @@ public class BotaTema : ScriptableObject
     public bool vagon = false;
     [Tooltip("Festa e dimrit: borë mbi bordura, fenerë me fjongo, girlanda me llamba, dhurata, karamele dhe pisha me borë.")]
     public bool dimer = false;
+    [Tooltip("Prishtina: shtegu si mbikalim mbi qytet, pallate, shtylla ndriçimi dhe Biblioteka Kombëtare e stilizuar.")]
+    public bool qytet = false;
 }

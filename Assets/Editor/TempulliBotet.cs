@@ -11,13 +11,13 @@ using UnityEngine;
 public static class TempulliBotet
 {
     const string Dosja = "Assets/Botet";
-    static readonly string[] Skenat = { "Bota_Nata", "Bota_Akulli", "Bota_Vullkani", "Bota_Varri", "Bota_Dimri" };
+    static readonly string[] Skenat = { "Bota_Nata", "Bota_Akulli", "Bota_Vullkani", "Bota_Varri", "Bota_Dimri", "Bota_Prishtina" };
 
     // Si Game.unity te TempulliSetup: nëse mungon ndonjë botë (p.sh. pas klonimit nga GitHub), ndërtohen vetë
     // një herë kur Unity hapet ose kompilon. Pa to, Udhetimi.ZgjidhTjetren() kthen -1 dhe portali nuk del fare.
     static TempulliBotet()
     {
-        if (SessionState.GetBool("Tempulli_BotetAuto_Dimri", false)) return;
+        if (SessionState.GetBool("Tempulli_BotetAuto_Prishtina", false)) return;
         foreach (var s in Skenat)
             if (!System.IO.File.Exists("Assets/Scenes/" + s + ".unity"))
             {
@@ -36,7 +36,7 @@ public static class TempulliBotet
             return;
         }
         if (EditorApplication.isCompiling || EditorApplication.isUpdating) { EditorApplication.delayCall += PritDheNderto; return; }
-        SessionState.SetBool("Tempulli_BotetAuto_Dimri", true);   // vetëm një herë për seancë, edhe nëse anulohet
+        SessionState.SetBool("Tempulli_BotetAuto_Prishtina", true);   // vetëm një herë për seancë, edhe nëse anulohet
         Debug.Log("Tempulli: mungojnë botët e portaleve, po ndërtohen vetë (Tempulli > Ndërto botët)...");
         Nderto(true);   // vetëm ato që mungojnë
     }
@@ -65,6 +65,7 @@ public static class TempulliBotet
             ("Bota_Vullkani", "Tema_Vullkani", Vullkani),
             ("Bota_Varri", "Tema_Varri", Varri),
             ("Bota_Dimri", "Tema_Dimri", Dimri),
+            ("Bota_Prishtina", "Tema_Prishtina", Prishtina),
         };
         try
         {
@@ -133,6 +134,26 @@ public static class TempulliBotet
         t.uji = LlojiUjit.Akull; t.ujiNgjyra = new Color(0.7f, 0.88f, 1f);
         t.grimcat = LlojiGrimcave.Bore; t.grimcatNgjyra = new Color(1f, 1f, 1f, 0.9f); t.grimcatSasia = 260f;
         t.pishtarCdo = 3; t.pishtarDrita = 0.8f;
+    }
+
+    // 7. Prishtina: pasdite e ngrohtë, qiell i kaltër i zbehtë, gur gri si betoni, pa grimca; qyteti ndërtohet nga TrackSpawner.Prishtina
+    static void Prishtina(BotaTema t)
+    {
+        t.emri = "Prishtina";
+        t.qytet = true;
+        t.mjegulla = new Color(0.78f, 0.8f, 0.84f); t.mjegullaFillim = 70f; t.mjegullaFund = 300f;
+        t.ambientQielli = new Color(0.62f, 0.68f, 0.82f); t.ambientMesi = new Color(0.8f, 0.74f, 0.66f); t.ambientToka = new Color(0.45f, 0.43f, 0.42f);
+        t.qielliNgjyra = new Color(0.45f, 0.6f, 0.85f); t.qielliToka = new Color(0.92f, 0.86f, 0.78f);
+        t.qielliEkspozimi = 1.0f; t.atmosfera = 1.0f; t.madhesiaDiellit = 0.05f;
+        t.dielliKendi = new Vector3(30f, 230f, 0f); t.dielliNgjyra = new Color(1f, 0.88f, 0.72f); t.dielliFuqia = 2.1f;
+        t.hijet = 0.85f; t.shkelqimLente = true;
+        t.bloom = 0.25f; t.bloomPragu = 1.3f; t.vinjeta = 0.2f; t.temperatura = 4f; t.kontrasti = 14f; t.ngopja = 0f;
+        t.ekspozimi = 0.05f; t.filtri = Color.white;
+        t.guri = new Color(0.78f, 0.78f, 0.8f); t.guriZbardhje = 0.15f;
+        t.bimet = new Color(0.9f, 1f, 0.85f); t.ret = new Color(1f, 1f, 1f);
+        t.uji = LlojiUjit.Uje;
+        t.grimcat = LlojiGrimcave.Asnje;
+        t.pishtarCdo = 3; t.pishtarDrita = 0f;   // shtyllat e ndriçimit (pa dritë reale: ditë)
     }
 
     // 6. Festa e dimrit: natë blu me hënë të madhe, borë që bie, shteg me borë anash, fenerë me fjongo, girlanda, dhurata

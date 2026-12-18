@@ -18,7 +18,8 @@ public static class Udhetimi
         new Bota { emri = "Mali i akullit",   skena = "Bota_Akulli",   ngjyra = new Color(0.35f, 0.85f, 1f) },
         new Bota { emri = "Vullkani",         skena = "Bota_Vullkani", ngjyra = new Color(1f, 0.45f, 0.1f) },
         new Bota { emri = "Varri i faraonit", skena = "Bota_Varri",    ngjyra = new Color(0.3f, 1f, 0.45f) },
-        new Bota { emri = "Festa e dimrit",   skena = "Bota_Dimri",    ngjyra = new Color(0.75f, 0.92f, 1f) },
+        new Bota { emri = "Prishtina",        skena = "Bota_Prishtina", ngjyra = new Color(1f, 0.45f, 0.65f) },
+        new Bota { emri = "Festa e dimrit",   skena = "Bota_Dimri",    ngjyra = new Color(0.75f, 0.92f, 1f) },   // e fundit: Udhetimi.Emri dhe ZgjidhTjetren
     };
 
     // IDENTITETI: emri që shfaqet (me identitetin e ri: "Pylli i dimrit" dhe "Kripta e lashtë")
@@ -63,6 +64,8 @@ public static class Udhetimi
         int cur = BotaAktuale, n = 0;
         // sezoni i festave: portali i parë i vrapit të çon gjithmonë te festa e dimrit
         int dimri = Botet.Length - 1;
+        int prishtina = Botet.Length - 2;   // PRISHTINA: portali i parë të çon në Prishtinë (nëse skena ekziston), ndryshe te dimri
+        if (Portale == 0 && cur != prishtina && Ekziston(prishtina)) return prishtina;
         if (Portale == 0 && cur != dimri && Ekziston(dimri)) return dimri;
         var mundesite = new int[Botet.Length];
         for (int i = 0; i < Botet.Length; i++) if (i != cur && Ekziston(i)) mundesite[n++] = i;

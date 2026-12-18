@@ -845,6 +845,7 @@ public partial class TrackSpawner : MonoBehaviour
         Block(t, "Dyshemeja", new Vector3(0, -0.7f, c), new Vector3(J, 1.4f, J), deckCur, true);
         Block(t, "Brezi", new Vector3(0, -1.9f, c), new Vector3(J + 0.6f, 1.0f, J + 0.6f), carved, false);
         Block(t, "Kembet", new Vector3(0, -27f, c), new Vector3(J - 2.3f, 50f, J - 2.3f), wall, false);
+        if (qytet) QytetiToka(t, c - J * 0.5f - 20f, c + J * 0.5f + 20f, 150f);   // PRISHTINA: toka edhe nën kthesë
         // muri përballë (vret nëse nuk kthehesh) - mur tempulli me brez të gdhendur
         var front = Block(t, "Muri_Perballe", new Vector3(0, 2.2f, wallZ), new Vector3(Wd + 1.4f, 4.4f, 0.9f), wall, true);
         KontrolletEReja.Pengese(front);   // ZGJIMI: hitbox më i vogël se pamja (çelësi fikur = AddComponent<Obstacle>)
@@ -1130,6 +1131,7 @@ public partial class TrackSpawner : MonoBehaviour
             // pishtar çdo shtyllë të tretë (anët alternohen): dritë e ngrohtë që dridhet mbi shteg
             int k = Mathf.RoundToInt(z / 6f) + count * 4;
             bool drite = flame != null && (k + (x < 0 ? 0 : 1)) % Mathf.Max(1, pishtarCdo) == 0;
+            if (qytet) { if (drite) LlambaRruge(t, new Vector3(x, 1.58f, z)); continue; }   // PRISHTINA: shtylla ndriçimi
             if (!dimer) { if (drite) Pishtari.Krijo(t, new Vector3(x, 1.58f, z), flame, gold, pishtarDrita); continue; }
             // festa e dimrit: fener me fjongo në vend të pishtarit, girlanda mes fenerëve, dhurata dhe karamele mbi bordurë
             if (drite)
@@ -1152,6 +1154,7 @@ public partial class TrackSpawner : MonoBehaviour
     void Underside(Transform t, float L, float gapZ)
     {
         if (brenda) return;   // varri: poshtë është toka, s'ka urë
+        if (qytet) QytetiToka(t, 0f, L);   // PRISHTINA: toka e qytetit poshtë mbikalimit
         for (float z = 0; z < L; z += 10f)
         {
             Block(t, "Kemba", new Vector3(0, -27f, z + 1.2f), new Vector3(Wd - 3.0f, 50f, 2.4f), wall, false);
@@ -1249,6 +1252,7 @@ public partial class TrackSpawner : MonoBehaviour
     void Scenery(Transform t, float L)
     {
         if (brenda) { Varr(t, L); return; }
+        if (qytet) { Qyteti(t, L); return; }   // PRISHTINA: qyteti në vend të portave, kullave dhe natyrës
         bool paPorta = profiliGjenerimit == V.Profili.ERrezikshme;   // rruga e rrezikshme: pa porta dekorative që mbulojnë pengesat
         // portë e madhe tempulli me çati, çdo segment të tretë
         if (!paPorta && count % 3 == 0 && archMesh != null && (count / 3) % 2 == 1)

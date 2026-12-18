@@ -93,7 +93,7 @@ public class BotaAplikuesi : MonoBehaviour
                 s.theks = m;
             }
         }
-        s.teposhte = tema.teposhteAkulli; s.brenda = tema.brenda; s.vagon = tema.vagon; s.dimer = tema.dimer;
+        s.teposhte = tema.teposhteAkulli; s.brenda = tema.brenda; s.vagon = tema.vagon; s.dimer = tema.dimer; s.qytet = tema.qytet;
     }
 
     // kopje e materialit me ngjyrë të re; alfa ruhet (te guri me myshk alfa = sasia e myshkut)
