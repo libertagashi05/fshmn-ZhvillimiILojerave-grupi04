@@ -114,7 +114,7 @@ public class Tutoriali : MonoBehaviour
             case 1: titulli = "Kërce"; udhezimi = prekje ? "Fshi gishtin lart" : "↑  W  ose  Space"; break;
             case 2: titulli = "Rrëshqit poshtë"; udhezimi = prekje ? "Fshi gishtin poshtë" : "↓  ose  S"; break;
             case 3: titulli = "AFËR!"; udhezimi = "Kalo shumë pranë pengesave pa i prekur: pikë shtesë dhe shumëzuesi rritet"; break;
-            default: titulli = "Kujdes!"; udhezimi = "Pengimi i parë të ngadalëson; dy pengime radhazi dhe rojtari të kap"; break;
+            default: titulli = "Kujdes!"; udhezimi = "Pengimi i parë të ngadalëson; dy pengime radhazi dhe " + (Qente.On ? "qentë të kapin" : "rojtari të kap"); break;
         }
         float t = Time.time - hapiKoha;
         float a = Mathf.Clamp01(t / 0.25f) * (uBe ? Mathf.Clamp01(1f - (t - 0.5f) / 0.4f) : 1f);

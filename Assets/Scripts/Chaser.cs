@@ -11,10 +11,17 @@ public class Chaser : MonoBehaviour
     float t;
     readonly List<(Vector3 p, float d)> trail = new List<(Vector3, float)>();
     Transform legL, legR, armL, armR, body;
+    Qente qente;   // QENTË: tre qen endacakë në vend të rojtarit prej guri (Qente.cs)
 
     void Start()
     {
-        Build();
+        if (Qente.On)
+        {
+            transform.localScale = Vector3.one * 0.7f;
+            qente = Qente.Nderto(transform, stone);
+            if (player != null) player.OnEvent += e => { if (e == "stumble" && qente != null) qente.Leh(1f); };
+        }
+        else Build();
         if (player != null) transform.position = player.transform.position - Vector3.forward * gap;
     }
 
@@ -89,6 +96,12 @@ public class Chaser : MonoBehaviour
         transform.position = new Vector3(pos.x, pos.y - 0.05f, pos.z);
 
         t += Time.deltaTime * (player.IsDead ? 4f : player.Speed * 0.55f);
+        if (qente != null)   // QENTË: galopi dhe lehja
+        {
+            qente.Animo(t, player.IsDead && gap < 3f, transform, Time.deltaTime);
+            qente.LehNdonjehere(gap, playing && !player.IsDead);
+            return;
+        }
         float sw = Mathf.Sin(t) * 35f;
         legL.localRotation = Quaternion.Euler(sw, 0, 0);
         legR.localRotation = Quaternion.Euler(-sw, 0, 0);

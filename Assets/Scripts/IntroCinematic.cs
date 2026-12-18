@@ -165,8 +165,9 @@ public class IntroCinematic : MonoBehaviour
         {
             float jitter = rise > 0f && rise < 1f ? (Mathf.PerlinNoise(shakeSeed, t * 30f) - 0.5f) * 0.1f : 0f;
             chaser.position = chaserBase + Vector3.down * (2.0f * (1f - rise)) + r * jitter;
+            if (Qente.On) chaser.position = chaserBase - f * (6f * (1f - rise));   // QENTË: vrapojnë nga larg, s'ngrihen nga toka
             float flicker = 0.85f + 0.3f * Mathf.PerlinNoise(shakeSeed + 3f, t * 8f);
-            glow.intensity = 6f * eyes * flicker;
+            glow.intensity = Qente.On ? 0f : 6f * eyes * flicker;
             glow.transform.position = chaser.position + Vector3.up * 2.35f + chaser.forward * 0.6f;
             if (eyeMat != null) eyeMat.SetColor("_EmissionColor", new Color(1f, 0.35f, 0.08f) * (eyes * flicker * 12f));
         }
@@ -438,7 +439,7 @@ public class IntroCinematic : MonoBehaviour
             float warn = Window(t, RiseStart + 0.1f, 8.3f, 0.5f);
             Vector2 jit = t < RiseEnd ? new Vector2(Mathf.PerlinNoise(shakeSeed, t * 25f) - 0.5f, Mathf.PerlinNoise(shakeSeed + 5f, t * 25f) - 0.5f) * 4f * s : Vector2.zero;
             Shadowed(new Rect(W * 0.12f + jit.x, H * 0.7f + jit.y, W * 0.76f, 50 * s),
-                "...por rojtari prej guri është zgjuar!", textSt, new Color(1f, 0.58f, 0.42f), warn);
+                (Qente.On ? "...por qentë e lagjes të kanë parë!" : "...por rojtari prej guri është zgjuar!"), textSt, new Color(1f, 0.58f, 0.42f), warn);
 
             DrawRun(Mathf.InverseLerp(T - 0.55f, T - 0.2f, t), 0f, s, W, H);
 

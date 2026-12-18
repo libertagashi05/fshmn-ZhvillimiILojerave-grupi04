@@ -37,11 +37,11 @@ public static class ZgjimiPaneli
         GUI.Label(new Rect(panel.x, panel.y + 12 * s, panel.width, 44 * s), "CILËSIMET (TEST)", stTitulli);
         GUI.Label(new Rect(panel.x + 20 * s, panel.y + 54 * s, panel.width - 40 * s, 26 * s),
             "Me të gjitha JO, loja sillet si para zgjimit.", stShenim);
-        float bw = (panel.width - 60 * s) * 0.5f, bh = 46 * s;
+        float bw = (panel.width - 60 * s) * 0.5f, bh = 42 * s;   // 42 (ishte 46): 10 çelësa + tutoriali para butonave të poshtëm
         for (int k = 0; k < ZgjimiCilesimet.NrCelesave; k++)
         {
             var c = (ZgjimiCilesimet.Celesi)k;
-            float x = panel.x + 20 * s + (k % 2) * (bw + 20 * s), y = panel.y + 88 * s + (k / 2) * (bh + 10 * s);
+            float x = panel.x + 20 * s + (k % 2) * (bw + 20 * s), y = panel.y + 88 * s + (k / 2) * (bh + 8 * s);
             bool on = ZgjimiCilesimet.Ndezur(c);
             string t = ZgjimiCilesimet.Emrat[k] + (on ? ": PO" : ": JO") + (gati[k] ? "" : " *");
             Color ruaj = GUI.color;
@@ -52,8 +52,8 @@ public static class ZgjimiPaneli
         bool teGjithaGati = true;
         for (int k = 0; k < gati.Length; k++) teGjithaGati &= gati[k];
         // rreshti pas çelësave: me numër tek çelësash, butoni i tutorialit zë vendin bosh djathtas
-        float yT = panel.y + 88 * s + (ZgjimiCilesimet.NrCelesave / 2) * (bh + 10 * s);
-        var rT = ZgjimiCilesimet.NrCelesave % 2 == 1 ? new Rect(panel.x + 40 * s + bw, yT, bw, bh) : new Rect(panel.x + 20 * s, yT + 6 * s, panel.width - 40 * s, 34 * s);
+        float yT = panel.y + 88 * s + ((ZgjimiCilesimet.NrCelesave + 1) / 2) * (bh + 8 * s);
+        var rT = ZgjimiCilesimet.NrCelesave % 2 == 1 ? new Rect(panel.x + 40 * s + bw, yT - (bh + 8 * s), bw, bh) : new Rect(panel.x + 20 * s, yT, panel.width - 40 * s, 32 * s);
         if (!teGjithaGati) GUI.Label(rT, "* ende pa kod (faza e ardhshme)", stShenim);
         else if (GUI.Button(rT, "Tutoriali sërish", stButoni)) Tutoriali.Rinis();
         float yb = panel.yMax - 66 * s, b3 = (panel.width - 80 * s) / 3f;

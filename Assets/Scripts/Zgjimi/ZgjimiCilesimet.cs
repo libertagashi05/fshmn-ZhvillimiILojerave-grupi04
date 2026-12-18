@@ -7,12 +7,12 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Tempulli/Zgjimi Cilësimet", fileName = "ZgjimiCilesimet")]
 public partial class ZgjimiCilesimet : ScriptableObject   // partial: vlerat e çdo faze janë në skedarin e saj (ZgjimiCilesimet.<Faza>.cs)
 {
-    public enum Celesi { KontrolletEReja, Kombo, TempulliZgjohet, Kulshedra, Degezimet, Boss, Tutoriali, AudioIRi, Identiteti }
-    public const int NrCelesave = 9;
+    public enum Celesi { KontrolletEReja, Kombo, TempulliZgjohet, Kulshedra, Degezimet, Boss, Tutoriali, AudioIRi, Identiteti, Qente }
+    public const int NrCelesave = 10;
     public static readonly string[] Emrat =
     {
         "Kontrolle të drejta", "AFËR! dhe kombo", "Tempulli zgjohet", "Dragoi",
-        "Degëzimet", "Boss-i", "Tutoriali", "Audio e re", "Identiteti i ri"
+        "Degëzimet", "Boss-i", "Tutoriali", "Audio e re", "Identiteti i ri", "Qentë endacakë"
     };
 
     [Header("Çelësat (parazgjedhja; menuja 'Cilësimet (test)' i ndryshon)")]
@@ -26,6 +26,8 @@ public partial class ZgjimiCilesimet : ScriptableObject   // partial: vlerat e �
     public bool audioIRi = true;
     [Tooltip("Faza 8: HUD-i me motive shqiptare, Dimri në Bjeshkë, monedhat ilire (Identiteti.cs).")]
     public bool identiteti = true;
+    [Tooltip("Qentë endacakë në vend të rojtarit prej guri (Qente.cs, Chaser.cs).")]
+    public bool qente = true;
 
     [Header("Faza 1: Kontrolle të drejta")]
     [Tooltip("Kërcimi i shtypur deri në kaq sekonda para se Arta të jetë gati ekzekutohet sapo të mundet (kohë reale).")]
@@ -108,7 +110,8 @@ public partial class ZgjimiCilesimet : ScriptableObject   // partial: vlerat e �
             case Celesi.Boss: return boss;
             case Celesi.Tutoriali: return tutoriali;
             case Celesi.AudioIRi: return audioIRi;
-            default: return identiteti;
+            case Celesi.Identiteti: return identiteti;
+            default: return qente;
         }
     }
 }
