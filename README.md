@@ -129,3 +129,7 @@ Kodi: `Assets/Scripts/Zgjimi/Identiteti.cs` dhe lidhjet e shënuara me `// IDENT
 | Bota festive e dimrit | Pa dhurata, karamele, fjongo dhe llamba | "Pylli i dimrit" me gurë shenje, dru zjarri dhe akullore |
 | Monedhat e arit | Monedha argjendi | Monedha me yll me 8 rreze |
 | Pengesat dhe vdekja | Çdo sulm paralajmëron ≥ 1 s (dritë, rreth i kuq, tingull), që vdekja të ndihet gabim i lojtarit | Portalet në botë të ndryshme, litari, vagoni dhe akulli (para zgjimit) |
+
+**Të drejtat:** *Temple Run* dhe *Temple Run 2* janë lojëra të Imangi Studios; nga to morëm vetëm idetë e zhanrit, asnjë model, teksturë, tingull apo kod.
+Asetet e huaja: Arta nga "Realistic Female Adventurer" (RenderHub, falas, e përpunuar në Blender), animacionet nga Mixamo (Adobe).
+Gjithçka tjetër (shtegu, botët, Prishtina, qentë, Dragoi, HUD-i, zërat e krijuar me kod) është bërë nga grupi.
