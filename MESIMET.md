@@ -1,4 +1,4 @@
-# Mësimet: "Tempulli zgjohet"
+# Mësimet: "Tempulli zgjohet" dhe hostimi
 
 Problemet që dolën gjatë punës dhe si u zgjidhën. Ato për WebGL dhe performancën janë shënuar me **[WebGL]** dhe **[Performanca]**.
 
@@ -56,3 +56,21 @@ Problemet që dolën gjatë punës dhe si u zgjidhën. Ato për WebGL dhe perfor
 - **Brezat qëndrojnë mbi buzë (gjysma jashtë panelit),** përndryshe mbulonin tekstin e pikëve dhe të detyrës.
 - **Akulloret: rrotullim 180°, jo shkallë negative.** Mesh-et e dekorit bashkohen sipas materialit; me shkallë negative trekëndëshat kthehen së prapthi.
 - **Git LFS në makinë pa git-lfs** i tregon `.fbx` si të ndryshuara. Commit-et bëhen vetëm me skedarët e emëruar (`git add <skedari>`), jo me `git add -A`.
+
+## Hostimi në web (19 dhjetor 2026)
+
+Loja: **https://tempulliihumbur.github.io**, e hostuar falas me GitHub Pages.
+
+- **Loja punonte në Unity, por në web shihej vetëm qielli.** Rruga, tempulli dhe Arta mungonin. Në `Logs/Editor.log` u pa që shader-i `Universal Render Pipeline/Lit` kishte **0 variante** për pasin `ForwardLit` ("After scriptable stripping: 0").
+  - **Shkaku:** dy asete URP që nuk përputheshin. WebGL përdor nivelin `Mobile` (renderer Forward). Filtrimi i keyword-eve gjatë build-it merrte edhe të dhënat e asetit `PC`, që ka renderer Forward+ dhe "vetëm Forward+". URP pastaj hoqi variantet Forward+, sepse WebGL s'i përdor, dhe s'mbeti asnjë.
+  - **Zgjidhja:** prefiltrimi i `PC_RPAsset` u bë si ai i `Mobile_RPAsset`. Pas kësaj `ForwardLit` ka 112 variante.
+  - **Provuam edhe** të fiknim "Strip Unused Variants". Kjo i fut të gjitha variantet dhe build-i do zgjaste orë të tëra, ndaj u anulua.
+  - **Mësimi:** gjithmonë provo **build-in e hostuar**, jo vetëm Editor-in. Kontrollo te `Editor.log` numrin e varianteve të shader-ave kryesorë.
+- **GitHub Pages nuk dërgon header-in `Content-Encoding: gzip`** për skedarët `.unityweb`. Build-i përdor **Gzip + Decompression Fallback**, pra loja i dekompreson vetë. Punon kudo, vetëm se nisja është pak më e ngadaltë.
+- **Madhësia:** build-i ka ~48 MB, nga të cilat skedari kryesor `WebGL.data.unityweb` ka 39 MB. Ngarkimi i parë zgjat 10–15 s; herën tjetër loja hapet nga cache e browser-it. Faqja e GitHub-it pranon deri në 25 MB për skedar, ndaj loja s'mund të ngarkohet me "Upload files": duhet git push.
+- **Push nga një makinë pa të drejta shkrimi bllokohet (403).** Build-i bëhet në degën `gh-pages` me indeks të përkohshëm (`GIT_INDEX_FILE`, `--work-tree=Builds/WebGL`) dhe skedarin `.nojekyll`, pastaj `git push grupi gh-pages` nga laptopi.
+- **Linku me emrin e lojës:** adresa `emri.github.io` vjen nga emri i llogarisë ose i organizatës, jo nga repo-ja. U krijua organizata **TempulliIHumbur** dhe në të repo-ja `tempulliihumbur.github.io`. Ajo ka vetëm një GitHub Action (`.github/workflows/publiko.yml`) që merr degën `gh-pages` nga repo-ja e projektit dhe e publikon (Pages → Source: GitHub Actions). Kështu loja s'kopjohet dy herë me dorë. Pas çdo build-i: `git push grupi gh-pages`, pastaj **Actions → Publiko lojen → Run workflow**.
+- **Shumë lojtarë njëherësh:** faqja është statike dhe loja ekzekutohet krejt në browser-in e secilit, pa server loje. 50 lojtarë njëherësh = 50 shkarkime nga CDN-ja e GitHub-it (~2.4 GB, nën kufirin ~100 GB/muaj). Ngadalësimi i vetëm mund të vijë nga Wi-Fi i përbashkët në klasë, ndaj linku duhet hapur disa minuta para demos.
+- **Lojtarët e jashtëm s'mund ta ndryshojnë lojën:** skedarët ndryshohen vetëm me push nga anëtarët e grupit. Mjetet e testit (Autopilot, Cilësimet (test), Testo animacionet) dhe butoni "Dil" hiqen nga build-i për web (`#if UNITY_EDITOR || DEVELOPMENT_BUILD`).
+- **Browser-i mban versionin e vjetër:** pas një përditësimi, kush e ka hapur lojën më parë duhet të bëjë **Ctrl+Shift+R**.
+- **Paralajmërime që mbeten (s'e prishin lojën):** VFX Graph s'punon në WebGL (pluhuri/mjegulla fiken vetë), fonti "Palatino Linotype" s'është në build (përdoret fonti rezervë) dhe leja e akselerometrit kërkohet vetëm në telefon.

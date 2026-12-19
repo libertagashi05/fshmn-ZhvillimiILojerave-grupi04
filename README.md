@@ -2,6 +2,17 @@
 
 Lojë vrapimi pa fund (endless runner), e frymëzuar nga Temple Run 2 (shih **Frymëzimi nga Temple Run** më poshtë), e bërë me **Unity 6 (6000.6.7f1, URP)** dhe **Blender**.
 
+**▶ Luaje online: https://tempulliihumbur.github.io** (Chrome, Edge ose Firefox; ngarkimi i parë 10–15 s)
+
+**Grupi 04:** Liberta Gashi, Elmond Vishi, Yllza Ibrahimi – lënda Zhvillimi i Lojërave.
+
+| Dokumenti | Çfarë ka |
+|---|---|
+| `DETYRAT.md` | menaxhimi i detyrave (kanban: për t'u bërë / në punë / kryer, me përgjegjësit) |
+| `MESIMET.md` | problemet dhe mësimet, përfshirë hostimin në web |
+| `RENDERING.md` | review dhe optimizimi i rendering-ut, matjet e FPS-ve |
+| `KTHIMI.md` | si kthehet loja si më parë (çelësat dhe tag-et e git-it) |
+
 ## Si hapet
 1. Instalo Unity **6000.6.7f1** nga Unity Hub.
 2. Unity Hub → **Add** → zgjidh këtë dosje.
@@ -12,6 +23,7 @@ Lojë vrapimi pa fund (endless runner), e frymëzuar nga Temple Run 2 (shih **Fr
 - ← → / A D: anohu majtas-djathtas, kthehu në kthesa
 - ↑ / W / Space: kërce
 - ↓ / S: rrëshqit
+- E / Shift: fuqia (kur matësi është plot) · Q: Harku i Diellit · Esc / P: pauzë
 - Në telefon: rrëshqit gishtin, anoje telefonin
 
 ## Dosjet
@@ -31,10 +43,10 @@ Dalin si objekte që shkëlqejnë mbi shteg (në pjesët pa pengesa):
 - **Vrap i shpejtë** (i verdhë-gjelbër, 5 s): ~1.8x më shpejt, pengesat thyhen, kthesat merren vetë.
 
 ## Portalet dhe botët
-Menuja **Tempulli → Ndërto botët** krijon `Bota_Nata`, `Bota_Akulli`, `Bota_Vullkani`, `Bota_Varri` dhe `Bota_Dimri` (dhe i shton te Build Settings); nëse mungojnë, ndërtohen vetë kur Unity hapet.
+Menuja **Tempulli → Ndërto botët** krijon `Bota_Nata`, `Bota_Akulli`, `Bota_Vullkani`, `Bota_Varri`, `Bota_Prishtina` dhe `Bota_Dimri` (dhe i shton te Build Settings); nëse mungojnë, ndërtohen vetë kur Unity hapet.
 Pastaj, pas çdo ~500 m del një portal; ngjyra e vorbullës tregon ku të çon
 (e artë = tempulli, vjollcë = nata, e kaltër = akulli, portokalli = vullkani, e gjelbër = varri i faraonit, blu e çelët = festa e dimrit).
-Portali i parë i çdo vrapi të çon te festa e dimrit. Pikët, distanca, monedhat dhe matësi i fuqisë ruhen.
+Portali i parë i çdo vrapi të çon në Prishtinë. Pikët, distanca, monedhat dhe matësi i fuqisë ruhen.
 Temat janë te `Assets/Botet/Tema_*.asset` (mund t'i ndryshosh në Inspector dhe ta ndërtosh sërish botën).
 
 ## Matësi i fuqisë dhe detyrat
@@ -44,6 +56,16 @@ Temat janë te `Assets/Botet/Tema_*.asset` (mund t'i ndryshosh në Inspector dhe
 
 ## Testimi
 - Menuja ka **Autopilot (test)** dhe **Testo animacionet**; raportet shkruhen te Console dhe `Logs/tempulli_testi_animacioneve.txt`, këputjet te `Logs/tempulli_keputjet.txt`, ngecjet te `Logs/tempulli_ngecjet.txt`.
+
+## Prishtina dhe qentë endacakë
+Portali i parë të çon në **rrugët e Prishtinës**: asfalt me vija, trotuare, pallate me ballkone e dyqane, makina të parkuara,
+kosha dhe kontejnerë mbeturinash, si dhe **Biblioteka Kombëtare** e stilizuar (kube me kupola dhe rrjetë metalike).
+Pengesat kanë të njëjtën madhësi si në tempull, por pamje qyteti: grumbuj berllogu (kërce), tabela të rrëzuara dhe barriera punimesh (rrëshqit), kontejnerë (ndërro korsi).
+- Në vend të rojtarit prej guri të ndjekin **tre qen endacakë**. Ata lehin dhe afrohen kur pengohesh.
+- **Qentë sulmojnë:** herë pas here njëri vrapon anash trotuarit, ulet duke hungëritur dhe hidhet në korsinë tënde
+  (paralajmërim: "QENI SULMON! KËRCE OSE NDËRRO KORSI" dhe shenjë e kuqe). Kafshimi = pengim; i dyti radhazi = të kapën qentë.
+- Ndjekësi ndryshon sipas botës: tempulli → rojtari prej guri, Prishtina → qentë, Vullkani → Dragoi.
+- Në botët e borës Arta bëhet **Arta e Ngricës** (flokë të bardha, rroba dimri).
 
 ## Tempulli zgjohet (dega `zgjimi`)
 Tempulli është i gjallë dhe zgjohet sa më larg vrapon Arta:
