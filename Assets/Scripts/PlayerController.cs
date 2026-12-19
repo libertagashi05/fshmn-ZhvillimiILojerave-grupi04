@@ -485,6 +485,49 @@ public partial class PlayerController : MonoBehaviour
         if (animator) { animator.SetBool(A_Sliding, false); animator.SetBool(A_Hanging, true); }
     }
 
+    // LITARI: karroca (rrota mbi kabllo + doreza) që rrëshqet bashkë me Artën; krijohet një herë
+    Transform karroca, karrocaDoreza;
+    void Karroca(Vector3 rope, Vector3 side, float x)
+    {
+        if (karroca == null)
+        {
+            var sp = TrackSpawner.Instance;
+            var baza = sp != null && sp.stoneDark != null ? sp.stoneDark : null;
+            var m = baza != null ? new Material(baza) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            m.name = "Litari_Karroca";
+            foreach (var tex in new[] { "_BaseMap", "_MainTex", "_BumpMap" }) if (m.HasProperty(tex)) m.SetTexture(tex, null);
+            m.DisableKeyword("_NORMALMAP");
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", new Color(0.75f, 0.18f, 0.12f));
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0.6f);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.55f);
+            var mErret = new Material(m) { name = "Litari_Karroca_Errët" };
+            if (mErret.HasProperty("_BaseColor")) mErret.SetColor("_BaseColor", new Color(0.12f, 0.12f, 0.13f));
+            karroca = new GameObject("Litari_Karroca").transform;
+            Transform P(Transform pr, PrimitiveType tp, Vector3 pos, Vector3 sh, Material mm, Vector3 rot)
+            {
+                var g = GameObject.CreatePrimitive(tp);
+                Destroy(g.GetComponent<Collider>());
+                g.transform.SetParent(pr, false);
+                g.transform.localPosition = pos; g.transform.localScale = sh; g.transform.localEulerAngles = rot;
+                g.GetComponent<Renderer>().sharedMaterial = mm;
+                return g.transform;
+            }
+            P(karroca, PrimitiveType.Cube, new Vector3(0f, 0.1f, 0f), new Vector3(0.2f, 0.24f, 0.46f), m, Vector3.zero);            // trupi
+            for (int k = -1; k <= 1; k += 2)
+                P(karroca, PrimitiveType.Cylinder, new Vector3(0f, 0.08f, k * 0.15f), new Vector3(0.16f, 0.13f, 0.16f), mErret, new Vector3(0f, 0f, 90f));   // rrotat
+            karrocaDoreza = new GameObject("Doreza").transform;
+            karrocaDoreza.SetParent(karroca, false);
+            P(karrocaDoreza, PrimitiveType.Cylinder, new Vector3(0f, -0.15f, 0f), new Vector3(0.05f, 0.17f, 0.05f), mErret, Vector3.zero);   // shiriti
+            P(karrocaDoreza, PrimitiveType.Cylinder, new Vector3(0f, -0.32f, 0f), new Vector3(0.06f, 0.3f, 0.06f), m, new Vector3(0f, 0f, 90f));   // doreza
+        }
+        if (!karroca.gameObject.activeSelf) karroca.gameObject.SetActive(true);
+        karroca.position = rope;
+        karroca.rotation = Quaternion.LookRotation(lineDir);
+        // doreza varet drejt duarve të Artës (lavjerrës)
+        float kend = Mathf.Asin(Mathf.Clamp(x / Mathf.Max(0.5f, hangOffset), -0.9f, 0.9f)) * Mathf.Rad2Deg;
+        karrocaDoreza.localRotation = Quaternion.Euler(0f, 0f, kend);
+    }
+
     // ---- litari: anim majtas/djathtas (lavjerrës), lëkundje, monedhat, autopiloti ----
     float zipLat, zipCak, zipLatVel, zipKoha;
     bool ngaLitari;                          // Arta ra nga litari dhe ende s'ka prekur platformën
@@ -520,6 +563,7 @@ public partial class PlayerController : MonoBehaviour
         Vector3 side = Vector3.Cross(Vector3.up, lineDir);
         Vector3 rope = Vector3.Lerp(zip.a, zip.b, zipT) - Vector3.up * (Mathf.Sin(zipT * Mathf.PI) * zip.sag);
         Vector3 cak = rope + side * x - Vector3.up * Mathf.Sqrt(Mathf.Max(0.01f, hangOffset * hangOffset - x * x));
+        Karroca(rope, side, x);
         Vector3 para = transform.position;
         transform.position = Vector3.Lerp(transform.position, cak, 1f - Mathf.Exp(-18f * dt));
         transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(lineDir), 1f - Mathf.Exp(-10f * dt));
@@ -529,6 +573,7 @@ public partial class PlayerController : MonoBehaviour
         if (zipT >= 1f)
         {
             zip = null;
+            if (karroca != null) karroca.gameObject.SetActive(false);
             cc.enabled = true;
             vy = 0f; airTime = 0.5f; wasGrounded = false;
             GroundY = transform.position.y - 3f;

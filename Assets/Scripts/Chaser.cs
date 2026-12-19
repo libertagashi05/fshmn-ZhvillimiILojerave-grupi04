@@ -28,6 +28,47 @@ public class Chaser : MonoBehaviour
         if (player != null) transform.position = player.transform.position - Vector3.forward * gap;
     }
 
+    // QENTË: qentë vrapojnë mbi tokën që gjendet poshtë tyre (jo në lartësinë e Artës): mbi një gropë të shkurtër
+    // hidhen në hark, mbi humnerën e litarit ose mbi ujë të thellë fshihen derisa të ketë sërish tokë.
+    static readonly RaycastHit[] rhToka = new RaycastHit[12];
+    float tokaFundit = float.NaN, paToke;
+    bool qenteDuken = true;
+    Renderer[] qenteR;
+
+    Vector3 QenteNeToke(Vector3 pos, bool kapi)
+    {
+        int n = Physics.RaycastNonAlloc(pos + Vector3.up * 2.5f, Vector3.down, rhToka, 9f, ~0, QueryTriggerInteraction.Ignore);
+        float maj = float.NegativeInfinity;
+        for (int i = 0; i < n; i++)
+        {
+            var c = rhToka[i].collider;
+            if (c == null || c.GetComponentInParent<Obstacle>() != null || c.GetComponentInParent<PlayerController>() != null) continue;
+            if (rhToka[i].point.y > maj) maj = rhToka[i].point.y;
+        }
+        if (maj > float.NegativeInfinity)
+        {
+            tokaFundit = maj; paToke = 0f;
+            pos.y = maj;
+            QenteShfaq(true);
+        }
+        else if (kapi || float.IsNaN(tokaFundit)) QenteShfaq(true);
+        else
+        {
+            paToke += Time.deltaTime;
+            if (paToke < 0.6f) pos.y = tokaFundit + Mathf.Sin(paToke / 0.6f * Mathf.PI) * 0.9f;   // kërcim mbi gropë
+            else { pos.y = tokaFundit; QenteShfaq(false); }
+        }
+        return pos;
+    }
+
+    void QenteShfaq(bool po)
+    {
+        if (qenteDuken == po) return;
+        qenteDuken = po;
+        if (qenteR == null) qenteR = GetComponentsInChildren<Renderer>(true);
+        foreach (var r in qenteR) if (r != null) r.enabled = po;
+    }
+
     void Build()
     {
         body = new GameObject("Trupi").transform;
@@ -99,6 +140,7 @@ public class Chaser : MonoBehaviour
         Vector3 move = pos - transform.position;
         move.y = 0;
         if (move.sqrMagnitude > 0.0004f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(move), 10f * Time.deltaTime);
+        if (qente != null) pos = QenteNeToke(pos, player.IsDead && gap < 3f);
         transform.position = new Vector3(pos.x, pos.y - 0.05f, pos.z);
 
         t += Time.deltaTime * (player.IsDead ? 4f : player.Speed * 0.55f);

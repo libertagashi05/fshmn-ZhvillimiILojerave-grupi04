@@ -1000,11 +1000,21 @@ public partial class TrackSpawner : MonoBehaviour
         // shtyllat e litarit
         Vector3 aLocal = new Vector3(0, 4.7f, start - 0.6f);
         Vector3 bLocal = new Vector3(0, 4.7f - drop, start + span + 1.5f);
+        // LITARI: në qytet shtylla çeliku dhe kabllo e zezë; kudo kabllo më e trashë që shihet nga kamera
+        var mShtylla = qytet && qBetonErret != null ? qBetonErret : (barkTex != null ? barkTex : bark);
+        var mKabllo = qytet && qZeze != null ? qZeze : bark;
         foreach (var (p, h) in new[] { (aLocal, 0f), (bLocal, -drop) })
         {
             for (int s = -1; s <= 1; s += 2)
-                Block(t, "Shtylla_Litarit", new Vector3(s * (H - 1.1f), h + 2.7f, p.z), new Vector3(0.45f, 5.4f, 0.45f), barkTex != null ? barkTex : bark, false);
-            Block(t, "Trau_Litarit", new Vector3(0, h + 5.2f, p.z), new Vector3(Wd - 1.6f, 0.4f, 0.4f), barkTex != null ? barkTex : bark, false);
+            {
+                Block(t, "Shtylla_Litarit", new Vector3(s * (H - 1.1f), h + 2.7f, p.z), new Vector3(0.45f, 5.4f, 0.45f), mShtylla, false);
+                // mbështetëse diagonale (trekëndësh) që shtylla të duket e qëndrueshme
+                var d = Block(t, "Shtylla_Mbeshtetese", new Vector3(s * (H - 1.1f), h + 1.19f, p.z - 0.83f), new Vector3(0.22f, 2.9f, 0.22f), mShtylla, false);
+                d.transform.localRotation = Quaternion.Euler(35f, 0f, 0f);
+            }
+            Block(t, "Trau_Litarit", new Vector3(0, h + 5.2f, p.z), new Vector3(Wd - 1.6f, 0.4f, 0.4f), mShtylla, false);
+            // pllaka ku lidhet kablloja, në mes të traut
+            Block(t, "Litari_Lidhja", new Vector3(0, h + 4.95f, p.z), new Vector3(0.5f, 0.35f, 0.5f), mKabllo, false);
         }
         // litari (pak i varur në mes)
         int segs = 12; Vector3 prev = aLocal;
@@ -1012,7 +1022,7 @@ public partial class TrackSpawner : MonoBehaviour
         {
             float u = i / (float)segs;
             Vector3 q = Vector3.Lerp(aLocal, bLocal, u) - Vector3.up * Mathf.Sin(u * Mathf.PI) * 0.8f;
-            var rope = Prim(PrimitiveType.Cylinder, t, "Litari", (prev + q) / 2f, new Vector3(0.07f, (q - prev).magnitude / 2f, 0.07f), bark, false);
+            var rope = Prim(PrimitiveType.Cylinder, t, "Litari", (prev + q) / 2f, new Vector3(0.12f, (q - prev).magnitude / 2f, 0.12f), mKabllo, false);
             rope.transform.localRotation = Quaternion.FromToRotation(Vector3.up, q - prev);
             prev = q;
         }
