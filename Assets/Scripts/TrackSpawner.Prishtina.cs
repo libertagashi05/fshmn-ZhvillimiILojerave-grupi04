@@ -186,9 +186,12 @@ public partial class TrackSpawner
                 float w = Random.Range(7f, 12f), d = Random.Range(7f, Mathf.Min(13f, L * 0.5f)), h = Random.Range(12f, 30f);
                 float x = s * (H + Random.Range(8f, 14f) + w * 0.5f);
                 float z = n == 1 ? L * 0.5f : (i == 0 ? L * 0.27f : L * 0.73f);
-                Pallat(g, new Vector3(x, Toka, z), w, d, h);
+                Pallat(g, new Vector3(x, Toka, z), w, d, h, s);
                 KeepBeforeTurn(t, g, s);
             }
+            // makina të parkuara poshtë, buzë rrugës së qytetit
+            int nm = Random.Range(0, 3);
+            for (int i = 0; i < nm; i++) Makina(Group(t, "Deko_Makina"), new Vector3(s * 4.1f, Toka, Random.Range(3f, L - 3f)), Random.value < 0.5f ? 0f : 180f);
             // pemë poshtë në trotuar
             for (int i = 0; i < 2; i++)
                 if (Random.value < 0.6f) Peme(Group(t, "Deko_Pema"), new Vector3(s * Random.Range(6f, 9f), Toka, Random.Range(2f, L - 2f)), Random.Range(5f, 8f));
@@ -210,14 +213,30 @@ public partial class TrackSpawner
     }
 
     // bllok banimi: trupi, breza dritaresh çdo kat, buzë çatie dhe antenë
-    void Pallat(Transform g, Vector3 baza, float w, float d, float h)
+    void Pallat(Transform g, Vector3 baza, float w, float d, float h, int s = 1)
     {
         var fas = qFasadat[Random.Range(0, qFasadat.Length)];
         Block(g, "Pallati", baza + new Vector3(0, h * 0.5f, 0), new Vector3(w, h, d), fas, false);
-        for (float y = 3f; y < h - 1.5f; y += 3f)
+        for (float y = 4.5f; y < h - 1.5f; y += 3f)
             Block(g, "Pallati_Dritaret", baza + new Vector3(0, y, 0), new Vector3(w + 0.06f, 1.2f, d + 0.06f), qXham, false);
         Block(g, "Pallati_Catia", baza + new Vector3(0, h + 0.2f, 0), new Vector3(w + 0.4f, 0.4f, d + 0.4f), qBetonErret, false);
         if (Random.value < 0.5f) Block(g, "Pallati_Antena", baza + new Vector3(w * 0.25f, h + 1.4f, 0), new Vector3(0.08f, 2.2f, 0.08f), qBetonErret, false);
+        // dyqanet në katin përdhes (vitrinë + tendë me ngjyrë) në anën nga shtegu
+        float fx = -s * (w * 0.5f);
+        Block(g, "Pallati_Vitrina", baza + new Vector3(fx - s * 0.04f, 1.5f, 0), new Vector3(0.1f, 2.2f, d * 0.8f), qXham, false);
+        var tenda = qFasadat[Random.Range(0, qFasadat.Length)];
+        Block(g, "Pallati_Tenda", baza + new Vector3(fx - s * 0.6f, 2.9f, 0), new Vector3(1.2f, 0.12f, d * 0.82f), Random.value < 0.5f ? qKioska : tenda, false);
+        // ballkone në anën nga shtegu
+        for (float y = 4.5f; y < h - 2f; y += 3f)
+            for (float z = -d * 0.3f; z <= d * 0.31f; z += d * 0.3f)
+            {
+                if (Random.value < 0.3f) continue;
+                Block(g, "Pallati_Ballkoni", baza + new Vector3(fx - s * 0.45f, y - 0.75f, z), new Vector3(0.9f, 0.12f, 1.6f), qBeton, false);
+                Block(g, "Pallati_Parmaku", baza + new Vector3(fx - s * 0.88f, y - 0.35f, z), new Vector3(0.06f, 0.7f, 1.6f), qBetonErret, false);
+            }
+        // kondicionerë dhe depo uji mbi çati
+        for (int i = 0; i < 2; i++)
+            if (Random.value < 0.6f) Block(g, "Pallati_Klima", baza + new Vector3(Random.Range(-w * 0.3f, w * 0.3f), h + 0.7f, Random.Range(-d * 0.3f, d * 0.3f)), new Vector3(1f, 0.6f, 0.8f), qBeton, false);
     }
 
     void Peme(Transform g, Vector3 p, float h)
@@ -251,71 +270,126 @@ public partial class TrackSpawner
         Block(t, "Llamba_Koka", p + new Vector3(ana * 0.85f, 3.05f, 0), new Vector3(0.35f, 0.12f, 0.22f), qLlamba, false);
     }
 
-    // Biblioteka Kombëtare e stilizuar: shesh në lartësinë e shtegut, bazament katror i bardhë, kupola me madhësi
-    // të ndryshme (një e madhe në mes, katër të mesme, të vogla anash) dhe rrjetë metalike rreth bazamentit dhe kupolave
+    // Biblioteka Kombëtare e stilizuar (sipas përshkrimeve: grup kubesh betoni me lartësi të ndryshme, kupola të bardha
+    // me madhësi të ndryshme mbi to dhe rrjetë alumini me motiv gjashtëkëndor që mbulon faqet). Mbi një shesh në lartësinë e shtegut.
     void Biblioteka(Transform g, int s, float L)
     {
-        const float B = 16f;                       // gjerësia e bazamentit
-        float x = s * (H + 4f + B * 0.5f), z = L * 0.5f, y0 = -0.8f;
+        const int N = 3; const float C = 5.6f;             // 3×3 kube, secili 5.6 m
+        float B = N * C;
+        float x0 = s * (H + 4f), z0 = L * 0.5f - B * 0.5f, y0 = -0.8f;
+        if (qBetonBibl == null) qBetonBibl = QM("BetonBibl", new Color(0.6f, 0.59f, 0.56f), 0.1f);
         // sheshi (lidhet me shtegun) dhe këmbët poshtë tij
-        Block(g, "Bibl_Sheshi", new Vector3(s * (H + 2f + (B + 4f) * 0.5f), y0 - 0.3f, z), new Vector3(B + 8f, 0.6f, B + 6f), qBeton, false);
-        Block(g, "Bibl_Kemba", new Vector3(x, y0 - 6.5f, z), new Vector3(B - 2f, 12f, B - 2f), qBetonErret, false);
-        // bazamenti
-        Block(g, "Bibl_Bazamenti", new Vector3(x, y0 + 2f, z), new Vector3(B, 4f, B), qBardhe, false);
-        Block(g, "Bibl_Hyrja", new Vector3(x - s * (B * 0.5f + 0.05f), y0 + 1.2f, z), new Vector3(0.12f, 2.4f, 4f), qXham, false);
-        float top = y0 + 4f;
-        // kupolat (gjysmë-sfera mbi bazament)
-        void Kupole(float dx, float dz, float r)
-        {
-            Prim(PrimitiveType.Sphere, g, "Bibl_Kupola", new Vector3(x + dx, top, z + dz), new Vector3(r * 2f, r * 1.7f, r * 2f), qBardhe, false);
-            // rrjeta rreth kupolës: tre unaza horizontale
-            for (int k = 0; k < 3; k++)
+        Block(g, "Bibl_Sheshi", new Vector3(s * (H + 2f + (B + 4f) * 0.5f), y0 - 0.3f, L * 0.5f), new Vector3(B + 8f, 0.6f, B + 6f), qBeton, false);
+        Block(g, "Bibl_Kemba", new Vector3(x0 + s * B * 0.5f, y0 - 6.5f, L * 0.5f), new Vector3(B - 2f, 12f, B - 2f), qBetonErret, false);
+        float[] lartesite = { 4.2f, 5.6f, 7f };
+        for (int i = 0; i < N; i++)
+            for (int k = 0; k < N; k++)
             {
-                float hy = r * 0.85f * (0.15f + 0.3f * k), rr = r * Mathf.Sqrt(Mathf.Max(0f, 1f - Mathf.Pow(hy / (r * 0.85f), 2f))) + 0.05f;
-                for (int a = 0; a < 8; a++)
+                float h = (i == 1 && k == 1) ? 8.2f : lartesite[Random.Range(0, lartesite.Length)];
+                Vector3 qendra = new Vector3(x0 + s * (i + 0.5f) * C, y0, z0 + (k + 0.5f) * C);
+                Block(g, "Bibl_Kubi", qendra + Vector3.up * h * 0.5f, new Vector3(C - 0.1f, h, C - 0.1f), qBetonBibl, false);
+                Block(g, "Bibl_Kubi_Buza", qendra + Vector3.up * (h + 0.1f), new Vector3(C + 0.1f, 0.2f, C + 0.1f), qBetonErret, false);
+                // kupolat mbi kub: një e madhe, ose katër të vogla, ose një e mesme me katër të vockla
+                float top = y0 + h + 0.2f;
+                int lloji = (i == 1 && k == 1) ? 0 : Random.Range(0, 3);
+                if (lloji == 0) Kupola(g, new Vector3(qendra.x, top, qendra.z), C * 0.36f);
+                else if (lloji == 1)
                 {
-                    float an = a * Mathf.PI / 4f, an2 = (a + 1) * Mathf.PI / 4f;
-                    Vector3 p1 = new Vector3(x + dx + Mathf.Cos(an) * rr, top + hy, z + dz + Mathf.Sin(an) * rr);
-                    Vector3 p2 = new Vector3(x + dx + Mathf.Cos(an2) * rr, top + hy, z + dz + Mathf.Sin(an2) * rr);
-                    var seg = Block(g, "Bibl_Rrjeta", (p1 + p2) * 0.5f, new Vector3(0.07f, 0.07f, (p2 - p1).magnitude), qRrjeta, false);
-                    seg.transform.localRotation = Quaternion.LookRotation(p2 - p1);
+                    for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2)
+                        Kupola(g, new Vector3(qendra.x + a * C * 0.24f, top, qendra.z + b * C * 0.24f), C * 0.17f);
                 }
+                else
+                {
+                    Kupola(g, new Vector3(qendra.x, top, qendra.z), C * 0.22f);
+                    for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2)
+                        Kupola(g, new Vector3(qendra.x + a * C * 0.36f, top, qendra.z + b * C * 0.36f), C * 0.09f);
+                }
+                // rrjeta vetëm në faqet e jashtme të grupit
+                if (i == 0) RrjetaFaqe(g, qendra + new Vector3(-s * C * 0.5f, 0, 0), new Vector3(-s, 0, 0), C, h);
+                if (i == N - 1) RrjetaFaqe(g, qendra + new Vector3(s * C * 0.5f, 0, 0), new Vector3(s, 0, 0), C, h);
+                if (k == 0) RrjetaFaqe(g, qendra + new Vector3(0, 0, -C * 0.5f), Vector3.back, C, h);
+                if (k == N - 1) RrjetaFaqe(g, qendra + new Vector3(0, 0, C * 0.5f), Vector3.forward, C, h);
             }
-        }
-        Kupole(0f, 0f, 4.2f);
-        for (int i = 0; i < 4; i++)
-        {
-            float a = i * Mathf.PI * 0.5f + Mathf.PI * 0.25f;
-            Kupole(Mathf.Cos(a) * 5f, Mathf.Sin(a) * 5f, 2.4f);
-        }
-        for (int i = 0; i < 4; i++)
-        {
-            float a = i * Mathf.PI * 0.5f;
-            Kupole(Mathf.Cos(a) * 6.2f, Mathf.Sin(a) * 6.2f, 1.4f);
-        }
-        // rrjeta metalike mbi faqet e bazamentit: shufra vertikale dhe horizontale
-        for (int f = 0; f < 4; f++)
-        {
-            Vector3 n = f == 0 ? Vector3.right : f == 1 ? Vector3.left : f == 2 ? Vector3.forward : Vector3.back;
-            Vector3 tg = new Vector3(-n.z, 0f, n.x);
-            Vector3 qendra = new Vector3(x, y0 + 2f, z) + n * (B * 0.5f + 0.12f);
-            for (float u = -B * 0.5f + 0.8f; u < B * 0.5f; u += 1.6f)
-            {
-                var v = Block(g, "Bibl_Rrjeta", qendra + tg * u, new Vector3(0.07f, 4f, 0.07f), qRrjeta, false);
-                v.transform.localRotation = Quaternion.LookRotation(n);
-            }
-            for (float yy = -1.2f; yy <= 1.3f; yy += 1.2f)
-            {
-                var hb = Block(g, "Bibl_Rrjeta", qendra + Vector3.up * yy, new Vector3(0.07f, 0.07f, B), qRrjeta, false);
-                hb.transform.localRotation = Quaternion.LookRotation(tg);
-            }
-        }
-        // drita dhe pemë në shesh
+        // hyrja nga sheshi (xham i errët) dhe shkallët
+        Block(g, "Bibl_Hyrja", new Vector3(x0 - s * 0.08f, y0 + 1.3f, L * 0.5f), new Vector3(0.12f, 2.6f, 4f), qXham, false);
+        // drita dhe pemë në shesh, stola
         for (int i = -1; i <= 1; i += 2)
         {
-            LlambaRruge(g, new Vector3(s * (H + 2.2f), y0, z + i * 6f));
-            Peme(g, new Vector3(s * (H + 2.6f), y0, z + i * 9.5f), 5f);
+            LlambaRruge(g, new Vector3(s * (H + 2.2f), y0, L * 0.5f + i * 6f));
+            Peme(g, new Vector3(s * (H + 2.6f), y0, L * 0.5f + i * 9.5f), 5f);
+            Block(g, "Bibl_Stoli", new Vector3(s * (H + 3f), y0 + 0.25f, L * 0.5f + i * 3f), new Vector3(0.5f, 0.5f, 1.8f), qDru, false);
         }
         KeepBeforeTurn(g.parent != null ? g.parent : g, g, s);
     }
+    Material qBetonBibl;
+
+    // kupolë e bardhë (gjysmë-sferë mbi kub) me unazë rrjete në bazë
+    void Kupola(Transform g, Vector3 baza, float r)
+    {
+        Prim(PrimitiveType.Sphere, g, "Bibl_Kupola", baza, new Vector3(r * 2f, r * 1.75f, r * 2f), qBardhe, false);
+        int n = r > 1.2f ? 10 : 6;
+        float rr = r + 0.03f, hy = r * 0.22f;
+        for (int a = 0; a < n; a++)
+        {
+            float an = a * Mathf.PI * 2f / n, an2 = (a + 1) * Mathf.PI * 2f / n;
+            Vector3 p1 = baza + new Vector3(Mathf.Cos(an) * rr, hy, Mathf.Sin(an) * rr);
+            Vector3 p2 = baza + new Vector3(Mathf.Cos(an2) * rr, hy, Mathf.Sin(an2) * rr);
+            var seg = Block(g, "Bibl_Rrjeta", (p1 + p2) * 0.5f, new Vector3(0.06f, 0.06f, (p2 - p1).magnitude), qRrjeta, false);
+            seg.transform.localRotation = Quaternion.LookRotation(p2 - p1);
+        }
+    }
+
+    // rrjetë me motiv gjashtëkëndor (zigzag i dyfishtë) mbi një faqe kubi; qendra = mesi i bazës së faqes, n = drejtimi jashtë
+    void RrjetaFaqe(Transform g, Vector3 qendra, Vector3 n, float gjeresi, float lart)
+    {
+        Vector3 tg = new Vector3(-n.z, 0f, n.x);
+        Vector3 o = qendra + n * 0.12f;
+        const float A = 1.1f, Bh = 0.9f;                    // hapi horizontal dhe vertikal i motivit
+        int kol = Mathf.Max(1, Mathf.FloorToInt(gjeresi / A)), rre = Mathf.Max(1, Mathf.FloorToInt((lart - 0.4f) / Bh));
+        float u0 = -kol * A * 0.5f;
+        for (int r = 0; r < rre; r++)
+        {
+            float y = 0.3f + r * Bh;
+            float zh = (r % 2 == 0) ? 0f : A * 0.5f;        // rreshtat e zhvendosur: gjashtëkëndësha
+            for (int c = 0; c < kol; c++)
+            {
+                float u = u0 + c * A + zh;
+                if (u + A > gjeresi * 0.5f + 0.01f) continue;
+                Vector3 a = o + tg * u + Vector3.up * y;
+                Vector3 m = o + tg * (u + A * 0.5f) + Vector3.up * (y + Bh * 0.5f);
+                Vector3 b = o + tg * (u + A) + Vector3.up * y;
+                Vector3 m2 = o + tg * (u + A * 0.5f) + Vector3.up * (y + Bh);
+                Shufer(g, a, m); Shufer(g, m, b); Shufer(g, m, m2);
+            }
+        }
+    }
+
+    void Shufer(Transform g, Vector3 a, Vector3 b)
+    {
+        Vector3 d = b - a;
+        if (d.sqrMagnitude < 1e-4f) return;
+        var s = Block(g, "Bibl_Rrjeta", (a + b) * 0.5f, new Vector3(0.06f, 0.06f, d.magnitude + 0.04f), qRrjeta, false);
+        s.transform.localRotation = Quaternion.LookRotation(d);
+    }
+
+    // makinë e parkuar poshtë në rrugën e qytetit (trup, kabinë, xhama, rrota)
+    static readonly Color[] NgjyratMakinave = { new Color(0.75f, 0.1f, 0.1f), new Color(0.15f, 0.25f, 0.6f), new Color(0.85f, 0.85f, 0.82f), new Color(0.12f, 0.12f, 0.13f), new Color(0.55f, 0.57f, 0.6f) };
+    Material[] qMakinat;
+    void Makina(Transform g, Vector3 p, float yaw)
+    {
+        if (qMakinat == null)
+        {
+            qMakinat = new Material[NgjyratMakinave.Length];
+            for (int i = 0; i < qMakinat.Length; i++) qMakinat[i] = QM("Makina_" + i, NgjyratMakinave[i], 0.7f, 0.3f);
+        }
+        var m = new GameObject("Makina").transform;
+        m.SetParent(g, false); m.localPosition = p; m.localRotation = Quaternion.Euler(0f, yaw, 0f);
+        var ng = qMakinat[Random.Range(0, qMakinat.Length)];
+        Block(m, "Makina_Trupi", new Vector3(0, 0.55f, 0), new Vector3(1.75f, 0.6f, 4.1f), ng, false);
+        Block(m, "Makina_Kabina", new Vector3(0, 1.05f, -0.2f), new Vector3(1.55f, 0.5f, 2.2f), ng, false);
+        Block(m, "Makina_Xhamat", new Vector3(0, 1.06f, -0.2f), new Vector3(1.58f, 0.38f, 2.1f), qXham, false);
+        for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2)
+            Prim(PrimitiveType.Cylinder, m, "Makina_Rrota", new Vector3(a * 0.82f, 0.32f, b * 1.3f), new Vector3(0.62f, 0.12f, 0.62f), qGoma, false).transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+    }
+
 }
