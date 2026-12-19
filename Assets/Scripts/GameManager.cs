@@ -398,12 +398,16 @@ public class GameManager : MonoBehaviour
             // fuqia që ndez matësi (dy prekje kur mbushet): kliko për ta ndërruar
             if (Button(new Rect(bx - 40 * s, panel.y + 310 * s, bw + 80 * s, bh), "Fuqia: " + Fuqia.Emrat[(int)MatesiFuqise.Zgjedhur])) MatesiFuqise.ZgjidhTjetren();
             if (Button(new Rect(bx - 40 * s, panel.y + 375 * s, (bw + 80 * s) * 0.5f - 5 * s, bh), SoundFX.Muted ? "Zëri: JO" : "Zëri: PO")) ToggleMute();
-            if (Button(new Rect(bx - 40 * s + (bw + 80 * s) * 0.5f + 5 * s, panel.y + 375 * s, (bw + 80 * s) * 0.5f - 5 * s, bh), "DIL")) Application.Quit();
+#if !UNITY_WEBGL || UNITY_EDITOR
+            if (Button(new Rect(bx - 40 * s + (bw + 80 * s) * 0.5f + 5 * s, panel.y + 375 * s, (bw + 80 * s) * 0.5f - 5 * s, bh), "DIL")) Application.Quit();   // në browser "Dil" s'ka kuptim
+#endif
+#if UNITY_EDITOR || DEVELOPMENT_BUILD   // HOSTIMI: mjetet e testit vetëm në Editor dhe në build-et e zhvillimit, jo në lojën publike
             if (!DemoMode)
             PlayerController.Autopilot = GUI.Toggle(new Rect(panel.x + 20 * s, panel.y + panel.height - 30 * s, 260 * s, 26 * s), PlayerController.Autopilot, " Autopilot (test)");
             bool st = DemoMode ? PlayerController.StressTest : GUI.Toggle(new Rect(panel.x + 280 * s, panel.y + panel.height - 30 * s, 260 * s, 26 * s), PlayerController.StressTest, " Testo animacionet");
             if (st != PlayerController.StressTest) { PlayerController.StressTest = st; if (st) PlayerController.Autopilot = true; }
             if (!DemoMode) ZgjimiPaneli.Butoni(panel, s, button);   // ZGJIMI: butoni "Cilësimet (test)"
+#endif
         }
         else if (state == State.Paused)
         {

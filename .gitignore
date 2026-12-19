@@ -52,3 +52,6 @@ crashlytics-build.properties
 /Fotot/
 /Fotot_paketa*.zip
 /Kopje_rezerve/
+
+# build-i WebGL krijon këtë dosje (jo pjesë e projektit)
+/Data/
