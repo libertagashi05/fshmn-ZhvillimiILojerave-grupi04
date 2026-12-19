@@ -16,6 +16,7 @@ public class Qente
         public Transform[] kembet = new Transform[4];   // para majtas, para djathtas, prapa majtas, prapa djathtas
         public Vector3 vendi;
         public float faza;
+        public bool paLekundje;
     }
 
     readonly Qen[] qente = new Qen[3];
@@ -25,6 +26,50 @@ public class Qente
 
     static readonly Color[] Ngjyrat = { new Color(0.47f, 0.31f, 0.18f), new Color(0.8f, 0.68f, 0.5f), new Color(0.14f, 0.13f, 0.12f) };
     static readonly Vector3[] Vendet = { new Vector3(0f, 0f, 0f), new Vector3(-0.95f, 0f, -1.2f), new Vector3(0.95f, 0f, -1.8f) };
+
+    // QENTË (sulmi): një qen i vetëm për sulmin anësor (QenteSulmi.cs); prind me shkallë 1
+    public static Qente NjeQen(Transform prind, Material baza, int ngjyra)
+    {
+        var q = new Qente();
+        var zeze = Mat(baza, new Color(0.05f, 0.05f, 0.05f), "Qen_ZiHunda");
+        int i = Mathf.Abs(ngjyra) % Ngjyrat.Length;
+        q.qente[0] = NdertoQen(prind, Vector3.zero, Mat(baza, Ngjyrat[i], "QenS_" + i), Mat(baza, Ngjyrat[i] * 0.7f, "QenS_Errët_" + i), zeze, 1.05f);
+        q.qente[0].paLekundje = true;
+        // dhëmbët (shihen kur hap gojën në kërcim)
+        var dh = Mat(baza, new Color(0.95f, 0.93f, 0.86f), "Qen_Dhembet");
+        q.goja = new GameObject("Nofulla").transform;
+        q.goja.SetParent(q.qente[0].koka, false);
+        q.goja.localPosition = new Vector3(0f, -0.11f, 0.12f);
+        Pjese(q.goja, PrimitiveType.Cube, new Vector3(0f, -0.02f, 0.08f), new Vector3(0.13f, 0.04f, 0.18f), Mat(baza, Ngjyrat[i] * 0.6f, "QenS_Nofulla"));
+        for (int s = -1; s <= 1; s += 2)
+            Pjese(q.goja, PrimitiveType.Cube, new Vector3(s * 0.04f, 0.02f, 0.15f), new Vector3(0.02f, 0.04f, 0.02f), dh);
+        q.zeri = prind.gameObject.AddComponent<AudioSource>();
+        q.zeri.playOnAwake = false; q.zeri.spatialBlend = 0f;
+        if (klipLeh == null) klipLeh = Lehja();
+        q.lehjaTjeter = float.MaxValue;
+        return q;
+    }
+
+    Transform goja;
+
+    // poza e sulmit: ulet (gati), hidhet me gojë hapur (kercim 0-1), përkulet përpara
+    public void Poza(float gati, float kercim)
+    {
+        var q = qente[0];
+        if (q == null) return;
+        float hapje = Mathf.Sin(Mathf.Clamp01(kercim) * Mathf.PI);
+        q.trupi.localRotation = Quaternion.Euler(gati * 10f - hapje * 28f, 0f, 0f);
+        q.trupi.localPosition += new Vector3(0f, -gati * 0.12f, 0f);
+        if (kercim > 0f)
+        {
+            q.kembet[0].localRotation = Quaternion.Euler(-70f * hapje, 0, 0);
+            q.kembet[1].localRotation = Quaternion.Euler(-65f * hapje, 0, 0);
+            q.kembet[2].localRotation = Quaternion.Euler(55f * hapje, 0, 0);
+            q.kembet[3].localRotation = Quaternion.Euler(50f * hapje, 0, 0);
+        }
+        q.koka.localRotation = Quaternion.Euler(gati * 12f - hapje * 10f, 0f, 0f);
+        if (goja != null) goja.localRotation = Quaternion.Euler(Mathf.Max(gati * 0.6f, hapje) * 32f, 0f, 0f);
+    }
 
     public static Qente Nderto(Transform prind, Material baza)
     {
@@ -105,6 +150,20 @@ public class Qente
             q.trupi.localRotation = Quaternion.Euler(Mathf.Sin(f * 2f) * 4f * galop, 0f, 0f);
             q.koka.localRotation = Quaternion.Euler(Mathf.Sin(f * 2f + 0.6f) * 6f - (kapi ? 15f : 0f), 0f, 0f);
             q.bishti.localRotation = Quaternion.Euler(0f, Mathf.Sin(Time.time * (kapi ? 22f : 12f) + q.faza) * 35f, 0f);
+            if (q.paLekundje) continue;
+            if (kapi)
+            {
+                // SULMI: kur e kapin, qentë hidhen mbi Artën (këmbët e para lart, kokat drejt saj)
+                float h = Mathf.Abs(Mathf.Sin(Time.time * 7f + q.faza));
+                q.trupi.localRotation = Quaternion.Euler(-38f - h * 10f, 0f, 0f);
+                q.trupi.localPosition = new Vector3(0f, 0.25f + h * 0.12f, 0f);
+                q.kembet[0].localRotation = Quaternion.Euler(-80f + h * 25f, 0, 0);
+                q.kembet[1].localRotation = Quaternion.Euler(-75f + h * 25f, 0, 0);
+                q.koka.localRotation = Quaternion.Euler(20f + Mathf.Sin(Time.time * 14f + q.faza) * 12f, Mathf.Sin(Time.time * 9f + q.faza) * 15f, 0f);
+                Vector3 cak = i == 0 ? new Vector3(0f, 0f, 1.1f) : new Vector3(q.vendi.x * 0.75f, 0f, 0.55f);
+                q.rrenja.localPosition = Vector3.Lerp(q.rrenja.localPosition, cak, dt * 6f);
+                continue;
+            }
             // lëkundje e lehtë anash, secili qen më vete
             q.rrenja.localPosition = q.vendi + new Vector3(Mathf.Sin(Time.time * 0.9f + q.faza) * 0.25f, 0f, Mathf.Sin(Time.time * 0.6f + q.faza) * 0.3f);
         }

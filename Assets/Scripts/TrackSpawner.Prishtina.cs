@@ -12,6 +12,9 @@ public partial class TrackSpawner
     Material qBeton, qBetonErret, qXham, qToka, qBari, qBardhe, qRrjeta, qLlamba, qKioska, qKoshi, qDru, qGjethe;
     Material[] qFasadat;
     Material qVija, qQesja, qKartoni, qGoma, qReklama, qVerdhe, qZeze;
+    // BERLLOKU: materiale më të vërteta (qese me ngjyra, kartoni i errët, shishe, kanaçe, letër, njolla)
+    Material[] qQeset;
+    Material qKartoniErret, qShishe, qShisheBlu, qKanace, qKanaceArgjend, qLetra, qNjolla, qKoshiMetal, qNdryshk;
     int qBiblioteka = 3;   // segmenti i parë me bibliotekë
 
     void QytetiPergatit()
@@ -42,6 +45,7 @@ public partial class TrackSpawner
         qReklama = QM("Reklama", new Color(0.16f, 0.36f, 0.72f), 0.4f);
         qVerdhe = QM("Verdhe", new Color(0.95f, 0.78f, 0.12f), 0.3f);
         qZeze = QM("Zeze", new Color(0.05f, 0.05f, 0.05f), 0.3f);
+        qQeseset();
         var b = glow != null ? glow : gold;
         qLlamba = b != null ? new Material(b) { name = "Qyteti_Llamba" } : QM("Llamba", Color.white, 0.5f);
         if (qLlamba.HasProperty("_BaseColor")) qLlamba.SetColor("_BaseColor", new Color(1f, 0.92f, 0.75f));
@@ -97,23 +101,141 @@ public partial class TrackSpawner
     }
 
     // ---------------- pengesat e qytetit: e njëjta hitbox, pamje tjetër (berllogje, kontejnerë, tabela) ----------------
-    // kërce: grumbull berllogu mbi rrugë (qese, kartona, gomë)
-    void GrumbullBerllogu(Transform t, float z)
+    void qQeseset()
     {
-        float w = Wd - 1f;
-        for (float x = -w * 0.5f; x <= w * 0.5f; x += Random.Range(0.55f, 0.8f))
+        qQeset = new[]
         {
-            float r = Random.Range(0.45f, 0.7f);
-            if (Random.value < 0.65f)
-                Prim(PrimitiveType.Sphere, t, "Berllog_Qesja", new Vector3(x, r * 0.42f, z + Random.Range(-0.2f, 0.2f)), new Vector3(r, r * 0.85f, r), qQesja, false);
+            qQesja,
+            QM("Qesja_Gri", new Color(0.22f, 0.23f, 0.25f), 0.7f),
+            QM("Qesja_Blu", new Color(0.1f, 0.2f, 0.42f), 0.7f),
+            QM("Qesja_Bardhe", new Color(0.82f, 0.82f, 0.8f), 0.6f),
+            QM("Qesja_Jeshile", new Color(0.12f, 0.26f, 0.14f), 0.65f),
+        };
+        qKartoniErret = QM("KartoniErret", new Color(0.44f, 0.32f, 0.2f), 0.05f);
+        qShishe = QM("Shishe", new Color(0.35f, 0.62f, 0.4f), 0.9f);
+        qShisheBlu = QM("ShisheBlu", new Color(0.55f, 0.72f, 0.88f), 0.9f);
+        qKanace = QM("Kanace", new Color(0.75f, 0.12f, 0.1f), 0.7f, 0.6f);
+        qKanaceArgjend = QM("KanaceArgjend", new Color(0.7f, 0.72f, 0.74f), 0.75f, 0.8f);
+        qLetra = QM("Letra", new Color(0.9f, 0.89f, 0.84f), 0.05f);
+        qNjolla = QM("Njolla", new Color(0.09f, 0.08f, 0.07f), 0.75f);
+        qKoshiMetal = QM("KoshiMetal", new Color(0.42f, 0.44f, 0.45f), 0.45f, 0.5f);
+        qNdryshk = QM("Ndryshk", new Color(0.35f, 0.2f, 0.1f), 0.1f);
+    }
+
+    // grup i thjeshtë (jo dekor që shtyhet larg vijave të tjera): për copat e berllokut mbi rrugë
+    static Transform Nen(Transform t, string emri)
+    {
+        var g = new GameObject(emri).transform;
+        g.SetParent(t, false);
+        return g;
+    }
+
+    // ---------------- copat e berllokut (të vogla, pa collider; bashkohen sipas materialit) ----------------
+    // qese mbeturinash: trup i rrumbullakët me gunga, e lidhur sipër me nyjë dhe dy "veshë"
+    void Qese(Transform t, Vector3 p, float r, Material m)
+    {
+        var g = Nen(t, "Berllog_Qesja");
+        g.localPosition = p;
+        g.localRotation = Quaternion.Euler(Random.Range(-14f, 14f), Random.Range(0f, 360f), Random.Range(-14f, 14f));
+        Prim(PrimitiveType.Sphere, g, "Qesja_Trupi", new Vector3(0f, r * 0.4f, 0f), new Vector3(r, r * 0.8f, r * 0.88f), m, false);
+        Prim(PrimitiveType.Sphere, g, "Qesja_Gunga", new Vector3(r * 0.22f, r * 0.28f, r * 0.18f), new Vector3(r * 0.62f, r * 0.55f, r * 0.6f), m, false);
+        Prim(PrimitiveType.Sphere, g, "Qesja_Gunga", new Vector3(-r * 0.2f, r * 0.3f, -r * 0.16f), new Vector3(r * 0.55f, r * 0.5f, r * 0.58f), m, false);
+        Prim(PrimitiveType.Sphere, g, "Qesja_Qafa", new Vector3(0f, r * 0.8f, 0f), new Vector3(r * 0.24f, r * 0.2f, r * 0.24f), m, false);
+        for (int s = -1; s <= 1; s += 2)
+            Prim(PrimitiveType.Sphere, g, "Qesja_Veshi", new Vector3(s * r * 0.1f, r * 0.9f, 0f), new Vector3(r * 0.09f, r * 0.2f, r * 0.05f), m, false)
+                .transform.localRotation = Quaternion.Euler(0f, 0f, -s * 35f);
+    }
+
+    // kuti kartoni e hapur (kapakët e hapur anash), pak e shtypur
+    void KutiKartoni(Transform t, Vector3 p, Vector3 s)
+    {
+        var g = Nen(t, "Berllog_Kartoni");
+        g.localPosition = p;
+        g.localRotation = Quaternion.Euler(Random.Range(-6f, 6f), Random.Range(0f, 360f), Random.Range(-8f, 8f));
+        var mat = Random.value < 0.5f ? qKartoni : qKartoniErret;
+        Block(g, "Kartoni_Trupi", new Vector3(0f, s.y * 0.5f, 0f), s, mat, false);
+        Block(g, "Kartoni_Shiriti", new Vector3(0f, s.y * 0.5f, -s.z * 0.5f - 0.004f), new Vector3(0.06f, s.y * 0.98f, 0.01f), qKartoniErret, false);
+        for (int k = -1; k <= 1; k += 2)
+        {
+            var kap = Nen(g, "Kartoni_Kapaku");
+            kap.localPosition = new Vector3(k * s.x * 0.5f, s.y, 0f);
+            kap.localRotation = Quaternion.Euler(0f, 0f, k * -Random.Range(95f, 140f));
+            Block(kap, "Kartoni_Kapaku", new Vector3(k * s.x * 0.22f, 0f, 0f), new Vector3(s.x * 0.44f, 0.015f, s.z * 0.96f), mat, false);
+        }
+    }
+
+    // mbeturina të vogla përtokë: shishe plastike, kanaçe, letra të zhubrosura (lartësia < 0.12 m)
+    void Mbeturina(Transform t, Vector3 p, float rreze, int sa)
+    {
+        for (int i = 0; i < sa; i++)
+        {
+            Vector3 q = p + new Vector3(Random.Range(-rreze, rreze), 0f, Random.Range(-rreze * 0.6f, rreze * 0.6f));
+            float yaw = Random.Range(0f, 360f), v = Random.value;
+            if (v < 0.3f)
+            {
+                var sh = Nen(t, "Berllog_Shishe");
+                sh.localPosition = q + Vector3.up * 0.045f;
+                sh.localRotation = Quaternion.Euler(0f, yaw, 90f);
+                var m = Random.value < 0.5f ? qShishe : qShisheBlu;
+                Prim(PrimitiveType.Cylinder, sh, "Shishe_Trupi", Vector3.zero, new Vector3(0.085f, 0.11f, 0.085f), m, false);
+                Prim(PrimitiveType.Cylinder, sh, "Shishe_Qafa", new Vector3(0f, 0.15f, 0f), new Vector3(0.035f, 0.045f, 0.035f), m, false);
+                Prim(PrimitiveType.Cylinder, sh, "Shishe_Kapaku", new Vector3(0f, 0.2f, 0f), new Vector3(0.038f, 0.012f, 0.038f), qKanace, false);
+            }
+            else if (v < 0.55f)
+            {
+                var k = Prim(PrimitiveType.Cylinder, t, "Berllog_Kanace", q + Vector3.up * 0.033f, new Vector3(0.066f, 0.06f, 0.066f), Random.value < 0.5f ? qKanace : qKanaceArgjend, false);
+                k.transform.localRotation = Quaternion.Euler(Random.Range(70f, 90f), yaw, 0f);
+            }
+            else if (v < 0.85f)
+            {
+                var l = Prim(PrimitiveType.Sphere, t, "Berllog_Letra", q + Vector3.up * 0.04f, new Vector3(Random.Range(0.1f, 0.17f), 0.08f, Random.Range(0.1f, 0.15f)), qLetra, false);
+                l.transform.localRotation = Quaternion.Euler(Random.Range(-20f, 20f), yaw, Random.Range(-20f, 20f));
+            }
             else
             {
-                var k = Block(t, "Berllog_Kartoni", new Vector3(x, 0.25f, z + Random.Range(-0.2f, 0.2f)), new Vector3(0.5f, 0.5f, 0.45f), qKartoni, false);
-                k.transform.localRotation = Quaternion.Euler(0f, Random.Range(-30f, 30f), Random.Range(-10f, 10f));
+                var f = Block(t, "Berllog_KartonShtypur", q + Vector3.up * 0.012f, new Vector3(Random.Range(0.4f, 0.7f), 0.012f, Random.Range(0.3f, 0.5f)), qKartoni, false);
+                f.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
             }
         }
-        var goma = Prim(PrimitiveType.Cylinder, t, "Berllog_Goma", new Vector3(Random.Range(-1.5f, 1.5f), 0.55f, z + 0.1f), new Vector3(0.7f, 0.1f, 0.7f), qGoma, false);
-        goma.transform.localRotation = Quaternion.Euler(70f, Random.Range(0f, 180f), 0f);
+    }
+
+    // njollë e lagur përtokë (lëng mbeturinash)
+    void Njolle(Transform t, Vector3 p, float r)
+    {
+        var n = Prim(PrimitiveType.Cylinder, t, "Berllog_Njolla", p + Vector3.up * 0.013f, new Vector3(r, 0.002f, r * Random.Range(0.55f, 0.85f)), qNjolla, false);
+        n.transform.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+    }
+
+    Material QeseRastesishme()
+    {
+        float v = Random.value;
+        return v < 0.45f ? qQeset[0] : v < 0.62f ? qQeset[1] : v < 0.78f ? qQeset[2] : v < 0.9f ? qQeset[3] : qQeset[4];
+    }
+
+    // kërce: grumbull berllogu i hedhur mbi rrugë: qese të lidhura në ngjyra të ndryshme, kuti kartoni të hapura,
+    // një gomë, shishe/kanaçe/letra të shpërndara dhe njolla të lagura. Lartësia ≤ 0.7 m (sa hitbox-i i kërcimit).
+    void GrumbullBerllogu(Transform t, float z)
+    {
+        if (qQeset == null) qQeseset();
+        float w = Wd - 0.9f;
+        for (float x = -w * 0.5f; x <= w * 0.5f; x += Random.Range(0.45f, 0.65f))
+        {
+            float zz = z + Random.Range(-0.22f, 0.22f);
+            if (Random.value < 0.72f) Qese(t, new Vector3(x, 0f, zz), Random.Range(0.55f, 0.75f), QeseRastesishme());
+            else KutiKartoni(t, new Vector3(x, 0f, zz), new Vector3(Random.Range(0.42f, 0.55f), Random.Range(0.32f, 0.45f), Random.Range(0.36f, 0.48f)));
+        }
+        // shtresa e dytë: qese të vogla sipër (deri ~0.66 m)
+        for (int i = 0; i < 3; i++)
+            Qese(t, new Vector3(Random.Range(-w * 0.4f, w * 0.4f), 0.34f, z + Random.Range(-0.1f, 0.1f)), Random.Range(0.34f, 0.42f), QeseRastesishme());
+        if (Random.value < 0.6f)
+        {
+            var goma = Prim(PrimitiveType.Cylinder, t, "Berllog_Goma", new Vector3(Random.Range(-1.6f, 1.6f), 0.36f, z + 0.25f), new Vector3(0.62f, 0.1f, 0.62f), qGoma, false);
+            goma.transform.localRotation = Quaternion.Euler(Random.Range(55f, 75f), Random.Range(0f, 180f), 0f);
+        }
+        // të shpërndara para dhe pas grumbullit, njolla poshtë tij
+        Mbeturina(t, new Vector3(0f, 0f, z - 1.1f), w * 0.5f, Random.Range(6, 10));
+        Mbeturina(t, new Vector3(0f, 0f, z + 1.0f), w * 0.5f, Random.Range(3, 6));
+        for (int i = 0; i < 3; i++) Njolle(t, new Vector3(Random.Range(-w * 0.45f, w * 0.45f), 0f, z + Random.Range(-0.9f, 0.6f)), Random.Range(0.4f, 0.9f));
     }
 
     // rrëshqit: tabelë reklame e rrëzuar, e varur mes dy trotuareve
@@ -157,14 +279,32 @@ public partial class TrackSpawner
         KontrolletEReja.Pengese(b);
         b.GetComponent<MeshRenderer>().enabled = false;   // hitbox-i; pamja më poshtë
         Theks(t, new Vector3(x, 2.34f, z - 0.66f), new Vector3(bw, 0.08f, 0.05f));
-        Block(t, "Kontejneri", new Vector3(x, 0.85f, z), new Vector3(bw, 1.5f, 1.2f), qKoshi, false);
-        Block(t, "Kontejneri_Buza", new Vector3(x, 1.62f, z), new Vector3(bw + 0.1f, 0.1f, 1.3f), qBetonErret, false);
-        var kap = Block(t, "Kontejneri_Kapaku", new Vector3(x, 1.9f, z + 0.5f), new Vector3(bw, 0.06f, 0.9f), qBetonErret, false);
-        kap.transform.localRotation = Quaternion.Euler(-55f, 0f, 0f);
-        for (int i = 0; i < 4; i++)
-            Prim(PrimitiveType.Sphere, t, "Kontejneri_Qesja", new Vector3(x + Random.Range(-bw * 0.3f, bw * 0.3f), 1.85f + Random.Range(0f, 0.35f), z + Random.Range(-0.35f, 0.25f)), Vector3.one * Random.Range(0.5f, 0.7f), qQesja, false);
+        if (qQeset == null) qQeseset();
+        // trupi i kontejnerit: pak më i ngushtë poshtë, me brinjë metalike, ndryshk dhe njolla
+        Block(t, "Kontejneri", new Vector3(x, 0.92f, z), new Vector3(bw, 1.42f, 1.2f), qKoshi, false);
+        Block(t, "Kontejneri_Fundi", new Vector3(x, 0.22f, z), new Vector3(bw * 0.92f, 0.12f, 1.08f), qBetonErret, false);
+        for (int i = -2; i <= 2; i++)
+            Block(t, "Kontejneri_Brinja", new Vector3(x + i * bw * 0.2f, 0.92f, z - 0.61f), new Vector3(0.06f, 1.3f, 0.03f), qKoshi, false);
+        for (int i = 0; i < 3; i++)
+            Block(t, "Kontejneri_Ndryshk", new Vector3(x + Random.Range(-bw * 0.4f, bw * 0.4f), Random.Range(0.4f, 1.3f), z - 0.615f),
+                  new Vector3(Random.Range(0.15f, 0.35f), Random.Range(0.1f, 0.3f), 0.01f), qNdryshk, false);
+        Block(t, "Kontejneri_Buza", new Vector3(x, 1.65f, z), new Vector3(bw + 0.1f, 0.1f, 1.3f), qBetonErret, false);
+        // kapaku plastik i zi i hapur prapa, qeset dalin jashtë
+        var kap = Nen(t, "Kontejneri_Kapaku");
+        kap.localPosition = new Vector3(x, 1.7f, z + 0.62f);
+        kap.localRotation = Quaternion.Euler(-Random.Range(55f, 80f), 0f, 0f);
+        Block(kap, "Kontejneri_Kapaku", new Vector3(0f, 0f, -0.6f), new Vector3(bw, 0.06f, 1.2f), qZeze, false);
+        for (int i = 0; i < 5; i++)
+            Qese(t, new Vector3(x + Random.Range(-bw * 0.32f, bw * 0.32f), 1.52f + Random.Range(0f, 0.2f), z + Random.Range(-0.3f, 0.25f)), Random.Range(0.5f, 0.68f), QeseRastesishme());
+        // shtyllat e vogla dhe rrotat
         for (int s = -1; s <= 1; s += 2)
-            Prim(PrimitiveType.Cylinder, t, "Kontejneri_Rrota", new Vector3(x + s * bw * 0.35f, 0.08f, z - 0.45f), new Vector3(0.18f, 0.04f, 0.18f), qGoma, false).transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+        for (int f = -1; f <= 1; f += 2)
+            Prim(PrimitiveType.Cylinder, t, "Kontejneri_Rrota", new Vector3(x + s * bw * 0.38f, 0.09f, z + f * 0.42f), new Vector3(0.18f, 0.04f, 0.18f), qGoma, false).transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+        // berllok rreth tij (brenda korsisë së vet): qese përtokë, një kuti, mbeturina, njolla
+        Qese(t, new Vector3(x + Random.Range(-bw * 0.3f, bw * 0.3f), 0f, z - 0.85f), Random.Range(0.5f, 0.62f), QeseRastesishme());
+        if (Random.value < 0.6f) KutiKartoni(t, new Vector3(x + Random.Range(-bw * 0.3f, bw * 0.3f), 0f, z - 0.95f), new Vector3(0.45f, 0.35f, 0.4f));
+        Mbeturina(t, new Vector3(x, 0f, z - 1.2f), bw * 0.4f, Random.Range(3, 6));
+        Njolle(t, new Vector3(x + Random.Range(-0.3f, 0.3f), 0f, z - 0.7f), Random.Range(0.5f, 0.8f));
     }
 
     // ---------------- pamja e qytetit (në vend të portave, kullave dhe natyrës) ----------------
@@ -196,7 +336,17 @@ public partial class TrackSpawner
             for (int i = 0; i < 2; i++)
                 if (Random.value < 0.6f) Peme(Group(t, "Deko_Pema"), new Vector3(s * Random.Range(6f, 9f), Toka, Random.Range(2f, L - 2f)), Random.Range(5f, 8f));
             // kioskë ose kosh mbeturinash mbi bordurë (vetëm pamje)
-            if (Random.value < 0.35f) Kosh(t, new Vector3(s * (H + 0.25f), 0.84f, Random.Range(2.5f, L - 2.5f)));
+            if (Random.value < 0.45f) Kosh(t, new Vector3(s * (H + 0.25f), 0.74f, Random.Range(2.5f, L - 2.5f)));
+            // BERLLOKU: mbeturina të shpërndara mbi bordurë dhe letra/njolla në kanal, buzë saj (të sheshta, s'pengojnë)
+            if (qQeset == null) qQeseset();
+            for (int i = 0; i < 2; i++)
+                if (Random.value < 0.6f) Mbeturina(t, new Vector3(s * (H + 0.25f), 0.73f, Random.Range(2f, L - 2f)), 0.28f, Random.Range(1, 3));
+            if (Random.value < 0.5f) Njolle(t, new Vector3(s * (H - 0.35f), 0f, Random.Range(2f, L - 2f)), Random.Range(0.3f, 0.6f));
+            if (Random.value < 0.35f)
+            {
+                var l = Prim(PrimitiveType.Sphere, t, "Berllog_Letra", new Vector3(s * (H - 0.3f), 0.03f, Random.Range(2f, L - 2f)), new Vector3(0.14f, 0.05f, 0.12f), qLetra, false);
+                l.transform.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+            }
         }
     }
 
@@ -247,10 +397,16 @@ public partial class TrackSpawner
 
     void Kosh(Transform t, Vector3 p)
     {
-        if (Random.value < 0.5f)
+        if (qQeset == null) qQeseset();
+        if (Random.value < 0.6f)
         {
-            Block(t, "Koshi", p + new Vector3(0, 0.35f, 0), new Vector3(0.45f, 0.7f, 0.45f), qKoshi, false);
-            Block(t, "Koshi_Kapak", p + new Vector3(0, 0.73f, 0), new Vector3(0.5f, 0.06f, 0.5f), qBetonErret, false);
+            // kosh rruge metalik, i rrumbullakët, në shtyllë, i mbushur plot; berllok rreth bazës
+            Block(t, "Koshi_Shtylla", p + new Vector3(0, 0.3f, 0), new Vector3(0.07f, 0.6f, 0.07f), qBetonErret, false);
+            Prim(PrimitiveType.Cylinder, t, "Koshi", p + new Vector3(0, 0.62f, 0), new Vector3(0.44f, 0.27f, 0.44f), qKoshiMetal, false);
+            Prim(PrimitiveType.Cylinder, t, "Koshi_Buza", p + new Vector3(0, 0.9f, 0), new Vector3(0.48f, 0.02f, 0.48f), qBetonErret, false);
+            Qese(t, p + new Vector3(Random.Range(-0.05f, 0.05f), 0.78f, 0f), 0.36f, QeseRastesishme());
+            if (Random.value < 0.6f) Qese(t, p + new Vector3(Random.Range(-0.2f, 0.2f), 0f, Random.Range(-0.3f, 0.3f)), 0.42f, QeseRastesishme());
+            Mbeturina(t, p + new Vector3(0f, 0f, 0f), 0.35f, Random.Range(1, 4));
         }
         else
         {

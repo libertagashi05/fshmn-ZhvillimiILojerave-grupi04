@@ -45,6 +45,8 @@ public partial class PlayerController : MonoBehaviour
     public float SpeedMultiplier => Fuqite != null ? Fuqite.SpeedMul : 1f;
     public Vector3 Forward => lineDir;
     public float GroundY { get; private set; }
+    // QENTË: pozicioni anash nga mesi i shtegut (m, + djathtas) - sulmi i qenve synon korsinë e Artës
+    public float PozicioniAnash => Vector3.Dot(transform.position - lineOrigin, Vector3.Cross(Vector3.up, lineDir));
     public bool OnZipline => zip != null;
     public bool InWater { get; private set; }
     public bool IsSliding => slideTimer > 0;
@@ -860,6 +862,25 @@ public partial class PlayerController : MonoBehaviour
     void OnTriggerExit(Collider other)
     {
         if (other.GetComponent<WaterZone>() != null) { waterZones = Mathf.Max(0, waterZones - 1); InWater = waterZones > 0; }
+    }
+
+    // QENTË: një qen endacak e kafshon Artën (Prishtina). Si një pengim anësor: pengohet, ngadalësohet, qentë afrohen;
+    // pengimi i dytë brenda dritares = të kapën qentë. Vrapi i shpejtë/mburoja: qeni s'arrin ta kafshojë.
+    public bool Kafshohet()
+    {
+        if (IsDead || Fuqite == null || Fuqite.Pathyeshem || Fuqite.KaMburoje) return false;
+        if (Time.time - LastStumbleTime < 0.6f) return false;
+        if (Time.time - LastStumbleTime < Kulshedra.DritarjaKapjes(6f))
+        {
+            DeathReason = "të kafshuan qentë endacakë";
+            Die();
+            return true;
+        }
+        LastStumbleTime = Time.time;
+        Speed = Mathf.Max(startSpeed, Speed * 0.88f);
+        if (animator) animator.SetTrigger(A_Stumble);
+        OnEvent?.Invoke("stumble");
+        return true;
     }
 
     public void Die()

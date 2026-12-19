@@ -20,6 +20,9 @@ public class Chaser : MonoBehaviour
             transform.localScale = Vector3.one * 0.7f;
             qente = Qente.Nderto(transform, stone);
             if (player != null) player.OnEvent += e => { if (e == "stumble" && qente != null) qente.Leh(1f); };
+            // SULMI: qentë jo vetëm ndjekin - herë pas here njëri vrapon anash dhe hidhet mbi Artën
+            var s = gameObject.AddComponent<QenteSulmi>();
+            s.player = player; s.baza = stone;
         }
         else Build();
         if (player != null) transform.position = player.transform.position - Vector3.forward * gap;
