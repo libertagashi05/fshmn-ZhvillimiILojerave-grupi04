@@ -611,9 +611,13 @@ public partial class PlayerController : MonoBehaviour
     static readonly System.Collections.Generic.IComparer<RaycastHit> SipasDistances =
         System.Collections.Generic.Comparer<RaycastHit>.Create((x, y) => x.distance.CompareTo(y.distance));
 
+    // QENTË: autopiloti (testet/demo) kërcen kur një qen hidhet në korsi (QenteSulmi e kërkon)
+    public static bool KerceTani;
+
     void AutoInput(ref bool left, ref bool right, ref float axis, ref bool jump, ref bool slide)
     {
         using var _prof = mAuto.Auto();
+        if (KerceTani) { KerceTani = false; jump = true; return; }
         var sp = TrackSpawner.Instance;
         var j = sp != null ? sp.NextJunction() : null;
         if (j != null)

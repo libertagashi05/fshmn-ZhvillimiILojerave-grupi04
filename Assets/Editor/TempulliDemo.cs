@@ -6,7 +6,7 @@ using UnityEditor.Recorder.Input;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Video demo e lojës me Unity Recorder.
+// Video demo e lojës me Unity Recorder (edhe nga një botë e caktuar: skena=... te regjistro_demo.txt).
 // Menuja: Tempulli > Regjistro video demo   (ose: krijo "regjistro_demo.txt" në rrënjë të projektit)
 //  - hyn në Play: menuja 3 s, hyrja kinematike, pastaj loja luhet vetë (autopilot "demo": korsi, kërcime,
 //    rrëshqitje, kthesa, fuqi e portale kur dalin); pas ~55 s autopiloti ndalet dhe rojtari e kap Artën
@@ -36,20 +36,35 @@ public static class TempulliDemo
         if (EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode)
         { EditorApplication.delayCall += StartWhenReady; return; }
         if (!File.Exists(RequestFile)) return;
+        string kerkesa = "";
+        try { kerkesa = File.ReadAllText(RequestFile); } catch { }
         try { File.Delete(RequestFile); } catch { }
-        Regjistro();
+        // opsionale: "emri=Tempulli_Demo_Prishtina skena=Assets/Scenes/Bota_Prishtina.unity maks=110"
+        string emri = "Tempulli_Demo", skena = null; float maks = 130f;
+        foreach (var pj in kerkesa.Split(new[] { ' ', '\n', '\r', '\t' }, System.StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (pj.StartsWith("emri=")) emri = pj.Substring(5);
+            else if (pj.StartsWith("skena=")) skena = pj.Substring(6);
+            else if (pj.StartsWith("maks=")) float.TryParse(pj.Substring(5), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out maks);
+        }
+        Regjistro(emri, true, maks, skena);
     }
+
+    [MenuItem("Tempulli/Regjistro video demo (Prishtina)")]
+    public static void RegjistroPrishtinen() => Regjistro("Tempulli_Demo_Prishtina", true, 120f, "Assets/Scenes/Bota_Prishtina.unity");
 
     [MenuItem("Tempulli/Regjistro video demo")]
     public static void Regjistro() => Regjistro("Tempulli_Demo", true, 130f);
 
     // emri i videos, demoLoje = autopiloti "demo" i GameManager-it (false: thirrësi e përgatit vetë lojën), maks = sekonda
-    public static void Regjistro(string emri, bool demoLoje, float maks)
+    public static void Regjistro(string emri, bool demoLoje, float maks) => Regjistro(emri, demoLoje, maks, null);
+
+    public static void Regjistro(string emri, bool demoLoje, float maks, string skena)
     {
         if (EditorApplication.isPlaying) { Log("ndal Play-in fillimisht, pastaj regjistro demon."); return; }
-        // demo nis nga skena kryesore (vetëm nëse skena e hapur s'ka ndryshime të paruajtura)
+        // demo nis nga skena kryesore ose nga skena e kërkuar (vetëm nëse skena e hapur s'ka ndryshime të paruajtura)
         var active = EditorSceneManager.GetActiveScene();
-        const string main = "Assets/Scenes/Game.unity";
+        string main = string.IsNullOrEmpty(skena) ? "Assets/Scenes/Game.unity" : skena;
         if (active.path != main && !active.isDirty && File.Exists(main)) EditorSceneManager.OpenScene(main);
         SessionState.SetString(EmriKey, emri);
         SessionState.SetFloat(MaksKey, maks);

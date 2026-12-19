@@ -107,7 +107,12 @@ public class QenteSulmi : MonoBehaviour
                 // caku ndjek Artën derisa qeni hidhet (në 85% të kohës mbyllet)
                 if (k < 0.85f) latCak = Lnow;
                 drejt = (side * (latCak - latQeni) * 0.6f + fw).normalized;
-                if (k >= 1f) { gj = Gj.Kercim; nisi = Time.time; modeli.Leh(1f); }
+                if (k >= 1f)
+                {
+                    gj = Gj.Kercim; nisi = Time.time; modeli.Leh(1f);
+                    // demo/autopilot: sulmi i parë kafshon (që të shihet), të tjerët i shmang me kërcim
+                    if ((PlayerController.Autopilot || PlayerController.Demo) && NrSulme % 3 != 1) PlayerController.KerceTani = true;
+                }
                 break;
             }
             case Gj.Kercim:
