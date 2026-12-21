@@ -4,16 +4,16 @@ using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
 
-// Përmirësimi i animacioneve të Artës (Tempulli > Animacionet > Përmirëso controller-in, ose "permireso" te anim_bej.txt).
-// Mund të ekzekutohet sa herë të duash: çdo gjë që shton e gjen sipas emrit dhe e rindërton (pa dublikata).
+// Përmirëson animacionet e Artës (Tempulli > Animacionet > Përmirëso controller-in, ose komanda "permireso" te anim_bej.txt).
+// Mund ta ekzekutosh sa herë të duash: çdo element që shtohet gjendet sipas emrit dhe ndërtohet nga e para, pa u dyfishuar.
 //
-// Klipe procedurale (kurba muskujsh Humanoid, Assets/Animations/Procedurale): poza që Mixamo s'i ka në projekt.
-// Shtresat e reja janë ADITIVE: i shtohen animacionit bazë (vrapi vazhdon poshtë tyre), pa ndryshuar fizikën.
-//   Trupi   (pa maskë): anim/hap anash te ndërrimi i korsisë, këmbët që lëkunden në litar,
-//                       ulja e fortë (gjunjët), poza e mbledhur e rrokullisjes
-//   Shikimi (maskë: trupi + koka, pa krahë/këmbë): shikimi pas shpine kur rojtari është afër
-// Shtresa bazë: kapja e litarit me kërcim, tri vdekje sipas shkakut, ulja me shpejtësi sipas forcës,
-// kalimet që i nis lojtari pa exit time dhe 0.05-0.12 s.
+// Klipet procedurale (kurba të muskujve Humanoid, te Assets/Animations/Procedurale) japin pozat që mungojnë te Mixamo.
+// Shtresat e reja janë ADITIVE: shtohen mbi animacionin bazë (vrapi vazhdon nën to) dhe nuk e prekin fizikën.
+//   Trupi   (pa maskë): anon trupin ose bën një hap anash kur ndërrohet korsia, lëkund këmbët kur varet në litar,
+//                       përkul gjunjët kur bie fort dhe e mbledh trupin gjatë rrokullisjes
+//   Shikimi (maskë: trupi + koka, pa krahët e këmbët): kthen kokën pas kur rojtari është afër
+// Shtresa bazë: kapja e litarit me kërcim, tri lloje vdekjeje sipas shkakut, ulja me shpejtësi sipas forcës së rënies,
+// dhe kalimet që i nis lojtari pa exit time, me kohëzgjatje 0.05–0.12 s.
 public static class TempulliAnimPermiresimi
 {
     const string Controller = "Assets/Animations/ArtaAnimator.controller";
